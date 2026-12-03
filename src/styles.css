@@ -486,6 +486,9 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .login-card { max-width: 520px; margin: 48px auto 80px; text-align: center; }
 .login-card h2 { font-size: 32px; margin: 4px 0 10px; }
 .login-card .muted { font-size: 16px; }
+.login-card p { word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; }
+.login-card .guest-note { max-width: 400px; margin: 10px auto 0; font-size: 14px; line-height: 1.6; }
+.login-card .privacy-note { max-width: 400px; margin: 16px auto 0; font-size: 13.5px; line-height: 1.6; }
 .google-btn { margin-top: 18px; background: #fff !important; color: var(--ink) !important; border: 1px solid #C9C9C9 !important; gap: 12px; }
 .google-btn:hover { background: var(--paper-2) !important; }
 .masthead-only { font-family: var(--mast); font-weight: 400; font-size: 56px; margin: 0 0 10px; }

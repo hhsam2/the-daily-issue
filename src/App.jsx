@@ -155,8 +155,8 @@ function Login({ onGuest }) {
         {err && <div className="warn">{err}</div>}
         <div className="guest-or"><span>or</span></div>
         <button className="btn" onClick={onGuest}>Continue without signing in</button>
-        <p className="small muted" style={{ marginTop: 8 }}>로그인 없이 둘러볼 수 있어요. 대신 기록은 이 브라우저에만 저장되고, 다른 기기에서는 이어서 할 수 없어요. 나중에 로그인하면 지금까지 기록을 계정으로 옮겨 줘요.</p>
-        <p className="small muted" style={{ marginTop: 14 }}>개인정보 보호: 구글 계정은 로그인에만 쓰여요. 기사에는 직접 정한 별명만 표시돼요.</p>
+        <p className="muted guest-note">로그인 없이도 쓸 수 있어요.<br />기록은 이 브라우저에만 저장돼요.<br />나중에 로그인하면 계정으로 옮겨 줘요.</p>
+        <p className="muted privacy-note">개인정보 보호: 구글 계정은 로그인에만 쓰여요.<br />기사에는 직접 정한 별명만 표시돼요.</p>
       </div>
     </div>
   )
