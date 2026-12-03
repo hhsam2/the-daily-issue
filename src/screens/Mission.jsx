@@ -85,9 +85,9 @@ function SaveDraft({ setDraft }) {
     let where = 'browser'
     try { where = await saveNow() } catch { where = 'error' }
     const t = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
-    setMsg(where === 'account' ? `${t} 계정에 저장됐어요`
-      : where === 'error' ? '인터넷 연결을 확인해 주세요. 이 브라우저에는 저장됐어요.'
-      : `${t} 이 브라우저에 저장됐어요 · 로그인하면 계정으로 옮겨져요`)
+    setMsg(where === 'account' ? `${t} 계정에 저장됨`
+      : where === 'error' ? '계정 저장 실패 · 이 브라우저에는 저장됨'
+      : `${t} 이 브라우저에 저장됨`)
     setBusy(false)
   }
   return (

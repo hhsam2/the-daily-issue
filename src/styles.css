@@ -547,3 +547,11 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .penny-mini { width: 34px; height: 34px; border-radius: 50%; background: #F1E7D6; overflow: hidden; display: grid; place-items: center; flex: none; margin-right: 8px; }
 .penny-mini svg { margin-top: 3px; }
 @media (max-width: 860px) { .mainnav { padding-right: 36px; } }
+@media (max-width: 860px) {
+  .nav-bottom { row-gap: 10px; }
+  .nav-bottom > .spacer { display: none; }
+  .nav-bottom > .save-draft { margin-left: auto; }
+  .nav-bottom > .btn.primary { flex: 1 1 100%; order: 3; justify-content: center; }
+  .save-draft { justify-content: flex-end; }
+  .save-msg { order: -1; }
+}
