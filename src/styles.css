@@ -513,3 +513,17 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .notes-head p { flex: 1; word-break: keep-all; }
 .clear-btn { flex: none; color: #8a2b1f; }
 .clear-btn:hover { background: #f3e6e3; color: #8a2b1f; }
+
+/* Confirm slip (newspaper notice) */
+.slip { width: min(380px, 100%); background: var(--paper); padding: 22px 26px 0; text-align: center;
+  border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); box-shadow: 0 18px 40px rgba(0,0,0,.18); }
+.slip-kicker { margin: 0 0 10px; font-size: 11.5px; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+.slip-title { font-family: var(--serif); font-size: 25px; line-height: 1.2; margin: 0 0 14px; }
+.slip-body { border-top: 1px solid var(--hair); padding: 14px 0 18px; }
+.slip-body p { margin: 0; font-size: 15px; line-height: 1.7; color: #444; word-break: keep-all; }
+.slip-actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--ink); margin: 0 -26px; }
+.slip-actions button { background: none; border: 0; padding: 14px 10px; font-weight: 700; font-size: 14.5px; cursor: pointer; color: var(--ink); }
+.slip-actions button + button { border-left: 1px solid var(--ink); }
+.slip-actions button:hover { background: var(--paper-2, #f1efe9); }
+.slip-actions .danger { color: var(--accent); }
+.slip-actions .danger:hover { background: var(--accent-soft); }

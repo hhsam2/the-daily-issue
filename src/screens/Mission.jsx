@@ -64,19 +64,20 @@ export default function Mission({ topicId }) {
 }
 
 /* ------------------------------------------------------------------ */
-function ClearButton({ label, title, body, disabled, onClear }) {
+function ClearButton({ label, title, lines, keep, confirm, disabled, onClear }) {
   const [ask, setAsk] = useState(false)
   return (
     <>
       <button className="btn sm ghost clear-btn" disabled={disabled} onClick={() => setAsk(true)}><Icon name="reset" size={15} /> {label}</button>
       {ask && (
         <div className="overlay" onClick={() => setAsk(false)}>
-          <div className="modal" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
-            <h3>{title}</h3>
-            <p className="muted" style={{ marginTop: 0, wordBreak: 'keep-all' }}>{body}</p>
-            <div className="row" style={{ marginTop: 18, justifyContent: 'flex-end', gap: 8 }}>
-              <button className="btn ghost" onClick={() => setAsk(false)}>Cancel</button>
-              <button className="btn primary" onClick={() => { onClear(); setAsk(false) }}>Clear</button>
+          <div className="slip" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+            <p className="slip-kicker">Editor’s desk</p>
+            <h3 className="slip-title">{title}</h3>
+            <div className="slip-body">{lines.map((l) => <p key={l}>{l}</p>)}</div>
+            <div className="slip-actions">
+              <button onClick={() => setAsk(false)} autoFocus>{keep}</button>
+              <button className="danger" onClick={() => { onClear(); setAsk(false) }}>{confirm}</button>
             </div>
           </div>
         </div>
@@ -143,8 +144,9 @@ function Briefing({ topic, draft, setDraft, lastFix, next }) {
           </div>
           <div className="notes-head">
             <p className="small muted" style={{ margin: 0 }}>Reporter’s notes — 한국어로 메모해도 괜찮아요. 이 메모는 다음 단계에서 문장 블록 옆에 그대로 보여요.</p>
-            <ClearButton label="Clear notes" title="메모를 모두 지울까요?"
-              body="My reason, My example, The other side, My conclusion에 쓴 내용이 모두 지워져요. 찬성·반대 선택은 그대로 남아요."
+            <ClearButton label="Clear notes" title="Start your notes over?"
+              lines={['메모 네 칸이 모두 비워져요.', '찬성·반대 선택은 그대로 남아요.']}
+              keep="Keep my notes" confirm="Clear notes"
               disabled={!Object.values(draft.notes).some((t) => t && t.trim())}
               onClear={() => setDraft((d) => { d.notes = {} })} />
           </div>
@@ -304,8 +306,9 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
         <div className="bar"><i style={{ width: `${(filled / blocks.length) * 100}%` }} /></div>
         <button className="btn sm ghost" onClick={() => speak(column)} disabled={!column}><Icon name="sound" size={16} /> Listen</button>
         <button className="btn sm ghost" onClick={() => speak(column, true)} disabled={!column}>Slow</button>
-        <ClearButton label="Clear all" title="쓴 문장을 모두 지울까요?"
-          body="모든 블록에 쓴 문장이 지워져요. 브리핑에서 쓴 메모는 그대로 남아요."
+        <ClearButton label="Clear all" title="Start your column over?"
+          lines={['블록에 쓴 문장이 모두 비워져요.', '브리핑에서 쓴 메모는 그대로 남아요.']}
+          keep="Keep writing" confirm="Clear all blocks"
           disabled={!filled}
           onClear={() => { setDraft((d) => { d.blocks = {} }); sel.current = {} }} />
       </div>
