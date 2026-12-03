@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOPICS, BLOCK_TYPES, RANKS, XP, BLOCK_CONNECTORS, ALL_CONNECTORS, NOTE_FOR } from '../lib/content.js'
 import { useStore, update, useDraft, giveBadge, addWord, touchStreak } from '../lib/store.js'
-import { analyzeColumn, recheckBlock, privacyCheck, lookup, defineWord, sameIssue, findWord } from '../lib/penny.js'
+import { analyzeColumn, recheckBlock, applyRecheck, privacyCheck, lookup, defineWord, findWord } from '../lib/penny.js'
 import { go } from '../lib/router.js'
 import { speak } from '../lib/speak.js'
 import Icon from '../components/Icon.jsx'
@@ -481,6 +481,19 @@ function locate(text, issue) {
   return findWord(text, issue.target, issue.start)
 }
 
+// Keep the last word, the note number and the START HERE tag together on one line.
+function Tail({ text, children }) {
+  const cut = text.lastIndexOf(' ')
+  const head = cut >= 0 ? text.slice(0, cut + 1) : ''
+  const last = cut >= 0 ? text.slice(cut + 1) : text
+  return (
+    <>
+      {head && <span className="t">{head}</span>}
+      <span className="nw"><span className="t">{last}</span>{children}</span>
+    </>
+  )
+}
+
 function Highlighted({ block, issues, states, selId, firstOpen, onPick }) {
   const text = block.text
   const mine = issues
@@ -504,9 +517,10 @@ function Highlighted({ block, issues, states, selId, firstOpen, onPick }) {
     const cls = ['hl', i.type, i.id === selId ? 'sel' : '', st === 'fixed' ? 'done' : '', st === 'skip' ? 'skip' : ''].join(' ')
     parts.push(
       <mark key={i.id} className={cls} onClick={() => st === 'open' && onPick(i.id)} role="button" tabIndex={st === 'open' ? 0 : -1} onKeyDown={(e) => e.key === 'Enter' && st === 'open' && onPick(i.id)}>
-        <span className="t">{text.slice(i.at, i.at + i.target.length)}</span>
-        <sup>{st === 'fixed' ? '✓' : i.n}</sup>
-        {i.id === firstOpen && <span className="start-here">START HERE</span>}
+        <Tail text={text.slice(i.at, i.at + i.target.length)}>
+          <sup>{st === 'fixed' ? '✓' : i.n}</sup>
+          {i.id === firstOpen && <span className="start-here">START HERE</span>}
+        </Tail>
       </mark>,
     )
     pos = i.at + i.target.length
@@ -548,25 +562,18 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
     const nb = { ...block, text }
     const res = await recheckBlock(nb, issue, draft.source)
     setBusy(false)
-    if (res.fixed) {
+    const out = applyRecheck(draft.issues, draft.issueState, block.id, text, res, issue)
+    // apply to every note in this block, whether or not the checked note was fixed
+    const reconcile = (d) => {
+      d.blocks[block.id] = text
+      out.close.forEach((id) => { d.issueState[id].status = 'fixed' })
+      out.add.forEach((x) => { d.issues.push(x); d.issueState[x.id] = { status: 'open', hint: 1 } })
+    }
+    if (out.fixed) {
       let badge = null
       setDraft((d, n) => {
-        d.blocks[block.id] = text
+        reconcile(d)
         d.issueState[issue.id].status = 'fixed'
-        // auto-close other open notes in this block that are gone now
-        d.issues.forEach((o) => {
-          if (o.id !== issue.id && o.block === block.id && d.issueState[o.id].status === 'open') {
-            const gone = o.rule?.startsWith('ai:') ? findWord(text, o.target) < 0 : !res.newIssues.some((x) => sameIssue(x, o))
-            if (gone) d.issueState[o.id].status = 'fixed'
-          }
-        })
-        // add new notes that are not already listed
-        res.newIssues.forEach((x) => {
-          if (!d.issues.some((o) => sameIssue(o, x) && d.issueState[o.id].status !== 'fixed')) {
-            d.issues.push(x)
-            d.issueState[x.id] = { status: 'open', hint: 1 }
-          }
-        })
         n.fixes.push({ date: new Date().toISOString(), topicId: draft.topicId, block: block.label, type: issue.type, before: before.current, after: text, status: 'fixed', hint: st.hint })
         n.profile.xp += st.hint === 1 ? XP.fixHint1 : XP.fixOther
         badge = giveBadge(n, 'firstfix')
@@ -578,7 +585,7 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
       setMsg({ ok: true, text: `Fixed! ✓ +${st.hint === 1 ? XP.fixHint1 : XP.fixOther} XP${badge ? ` · New badge: ${badge.name}` : ''}` })
       setTimeout(onNext, 1300)
     } else {
-      setDraft((d) => { d.blocks[block.id] = text; d.issueState[issue.id].tries = (d.issueState[issue.id].tries || 0) + 1 })
+      setDraft((d) => { reconcile(d); d.issueState[issue.id].tries = (d.issueState[issue.id].tries || 0) + 1 })
       if (st.hint < 3) {
         moreHint()
         setMsg({ ok: false, text: 'Almost! Try once more. Penny added a new hint.' })

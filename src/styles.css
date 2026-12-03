@@ -463,3 +463,10 @@ table.t th { font-size: 11.5px; color: var(--muted); font-weight: 800; text-tran
 .kit-more { border-color: var(--ink); color: var(--ink); background: #fff; }
 .kit-more b { background: var(--lv); color: var(--lv-ink); padding: 0 7px; border-radius: 999px; font-size: 12px; }
 .kit-more:hover { background: var(--paper-2); color: var(--ink); }
+
+/* Editor Check: never leave a note number or tag alone at the start of a line */
+.column-paper .nw { white-space: nowrap; }
+.column-paper p { overflow-wrap: break-word; }
+mark.hl .start-here { white-space: nowrap; }
+.hintcard p, .hintcard .more { overflow-wrap: break-word; text-wrap: pretty; }
+.legend { row-gap: 4px; }

@@ -436,21 +436,81 @@ export async function analyzeColumn(blocks) {
 }
 
 // Check one block again after the student edits it.
+// Returns the AI verdict (if any) plus a fresh local analysis; the caller reconciles all notes with applyRecheck().
 export async function recheckBlock(block, issue, source) {
+  const now = localAnalyzeBlock(block)
   if (source === 'ai') {
     try {
       const data = await callApi({ mode: 'recheck', block: { id: block.id, type: block.type, label: block.label, text: block.text }, issue: { type: issue.type, target: issue.target, fix: issue.fix } })
-      const newIssues = (data.new_issues || [])
-        .map((i) => ({ ...i, block: block.id, blockType: block.type, priority: PRIORITY[i.type] || 3, rule: 'ai:' + i.type + ':' + i.target }))
-        .filter((i) => i.target && findWord(block.text, i.target) >= 0)
-      return { fixed: !!data.fixed, newIssues: sortIssues(newIssues) }
-    } catch { /* fall through to local */ }
+      const aiNew = (data.new_issues || [])
+        .map((i) => ({ ...i, block: block.id, blockType: block.type, priority: PRIORITY[i.type] || 3, rule: 'ai:' + i.type + ':' + i.target, start: findWord(block.text, i.target) }))
+        .filter((i) => i.target && i.start >= 0)
+      return { aiFixed: !!data.fixed, aiNew: sortIssues(aiNew), now }
+    } catch { /* AI not available: use the local result */ }
   }
-  const now = localAnalyzeBlock(block)
-  const stillThere = issue.rule?.startsWith('ai:')
-    ? findWord(block.text, issue.target) >= 0
-    : now.some((n) => sameIssue(n, issue))
-  return { fixed: !stillThere, newIssues: sortIssues(now.filter((n) => !sameIssue(n, issue))) }
+  return { aiFixed: null, aiNew: [], now }
+}
+
+export function countWord(text, target) {
+  let n = 0
+  let i = findWord(text, target)
+  while (i >= 0) {
+    n++
+    const rest = text.slice(i + target.length)
+    const j = findWord(rest, target)
+    i = j >= 0 ? i + target.length + j : -1
+  }
+  return n
+}
+
+const keyOf = (o) => o.rule + '|' + o.block + '|' + ((o.type === 'content' || o.type === 'flow' || ['capital', 'end-punct'].includes(o.rule)) ? '' : o.target)
+
+/**
+ * Decide which notes in this block are fixed after the edit.
+ * Works by COUNT, so two identical mistakes ("student ... student") are handled one by one.
+ * Returns { fixed: boolean for the checked note, close: [ids of other notes now fixed], add: [new notes] }
+ */
+export function applyRecheck(issues, states, blockId, text, res, checked) {
+  const open = issues.filter((o) => o.block === blockId && (states[o.id]?.status === 'open'))
+  const groups = {}
+  open.forEach((o) => { (groups[keyOf(o)] = groups[keyOf(o)] || []).push(o) })
+  const remaining = (o) => (o.rule.startsWith('ai:')
+    ? countWord(text, o.target)
+    : res.now.filter((n) => sameIssue(n, o)).length)
+
+  let fixed = false
+  const close = []
+  const keptKeys = {}
+  for (const [k, g] of Object.entries(groups)) {
+    const avail = remaining(g[0])
+    const hasChecked = g.some((o) => o.id === checked.id)
+    let list = [...g].sort((x, y) => (x.start ?? 0) - (y.start ?? 0))
+    if (hasChecked) {
+      const checkedFixed = checked.rule.startsWith('ai:') && res.aiFixed !== null
+        ? res.aiFixed || avail < g.length
+        : avail < g.length
+      fixed = checkedFixed
+      list = list.filter((o) => o.id !== checked.id)
+      if (!checkedFixed) list.unshift(checked) // it stays open
+    }
+    const keep = Math.max(0, Math.min(avail, list.length))
+    list.slice(keep).forEach((o) => { if (o.id !== checked.id) close.push(o.id) })
+    keptKeys[k] = keep
+  }
+
+  // New notes: local mistakes that are not covered by notes still open
+  let add = []
+  if (res.aiFixed !== null) {
+    add = res.aiNew.filter((x) => !(keyOf(x) in keptKeys && keptKeys[keyOf(x)] > 0))
+  } else {
+    const seen = {}
+    res.now.forEach((x) => {
+      const k = keyOf(x)
+      seen[k] = (seen[k] || 0) + 1
+      if (seen[k] > (keptKeys[k] || 0)) add.push(x)
+    })
+  }
+  return { fixed, close, add: sortIssues(add) }
 }
 
 // Block-level notes (content, flow, capital, period) match by rule; word-level notes also by the word.
