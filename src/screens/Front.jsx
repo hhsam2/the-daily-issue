@@ -39,7 +39,7 @@ function SavedDrafts({ s }) {
 }
 
 export function topicStatus(s, id) {
-  if (s.records.some((r) => r.topicId === id)) return 'published'
+  if (s.records.some((r) => r.topicId === id && !r.removed)) return 'published'
   if (hasDraft(s.drafts[id])) return 'draft'
   return 'new'
 }
@@ -154,7 +154,7 @@ export default function Front() {
 function PressPass() {
   const s = useStore()
   const p = s.profile
-  const published = s.records.length
+  const published = s.records.filter((r) => !r.removed).length
   const nextRank = RANKS[p.rank + 1]
   return (
     <div className="press-pass">

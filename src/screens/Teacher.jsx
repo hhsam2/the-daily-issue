@@ -44,7 +44,7 @@ export default function Teacher() {
                   <tr>
                     <td>{new Date(r.date).toLocaleDateString()}</td>
                     <td>@{r.reporter}<div className="small muted">{r.email || r.rank}</div></td>
-                    <td>{r.headline}</td>
+                    <td>{r.headline}{r.removed && <div className="small muted">학생이 내 신문에서 뺌</div>}</td>
                     <td>{r.stance}</td>
                     <td>{r.notesFixed} / {r.notesFound}</td>
                     <td>{r.hintLevels.length ? r.hintLevels.map((h) => (h.status === 'skip' ? '×' : h.status === 'penny' ? 'P' : h.hint)).join(' ') : '—'}</td>

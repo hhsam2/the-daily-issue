@@ -527,3 +527,9 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .slip-actions button:hover { background: var(--paper-2, #f1efe9); }
 .slip-actions .danger { color: var(--accent); }
 .slip-actions .danger:hover { background: var(--accent-soft); }
+
+/* Trash buttons */
+.trash-btn { background: none; border: 0; padding: 6px; border-radius: 4px; color: #8c8c8c; cursor: pointer; display: inline-flex; align-items: center; }
+.trash-btn:hover { color: var(--accent); background: var(--accent-soft); }
+.art-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+@media print { .no-print { display: none !important; } }

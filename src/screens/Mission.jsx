@@ -5,6 +5,7 @@ import { analyzeColumn, recheckBlock, applyRecheck, privacyCheck, lookup, define
 import { go } from '../lib/router.js'
 import { speak } from '../lib/speak.js'
 import Icon from '../components/Icon.jsx'
+import ConfirmSlip from '../components/ConfirmSlip.jsx'
 import Reporter from '../components/Reporter.jsx'
 import Scene from '../components/Scenes.jsx'
 
@@ -69,19 +70,7 @@ function ClearButton({ label, title, lines, keep, confirm, disabled, onClear }) 
   return (
     <>
       <button className="btn sm ghost clear-btn" disabled={disabled} onClick={() => setAsk(true)}><Icon name="reset" size={15} /> {label}</button>
-      {ask && (
-        <div className="overlay" onClick={() => setAsk(false)}>
-          <div className="slip" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
-            <p className="slip-kicker">Editor’s desk</p>
-            <h3 className="slip-title">{title}</h3>
-            <div className="slip-body">{lines.map((l) => <p key={l}>{l}</p>)}</div>
-            <div className="slip-actions">
-              <button onClick={() => setAsk(false)} autoFocus>{keep}</button>
-              <button className="danger" onClick={() => { onClear(); setAsk(false) }}>{confirm}</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {ask && <ConfirmSlip title={title} lines={lines} keep={keep} confirm={confirm} onConfirm={onClear} onClose={() => setAsk(false)} />}
     </>
   )
 }
