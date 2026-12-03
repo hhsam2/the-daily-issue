@@ -279,38 +279,42 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
             </button>
             {kitOpen && (
               <div className="kit-body">
-                <div className="kit-levels" role="tablist" aria-label="Press Kit levels">
+                <div className="kit-levels" aria-label="Press Kit levels">
                   {['Words & connectors', 'Phrases', 'Example sentence'].map((name, i) => (
-                    <span key={name} className={'kit-level' + (step >= i + 1 ? ' open' : '')}>LV{i + 1} · {name}</span>
+                    <span key={name} className={`kit-level lv${i + 1}` + (step >= i + 1 ? ' open' : '')}>
+                      <b>LV{i + 1}</b> {name} {step < i + 1 && <span aria-label="locked">🔒</span>}
+                    </span>
                   ))}
                 </div>
 
-                <h4>LV1 · Word cards — tap to add</h4>
-                <div className="kit-row">
-                  {k.words.map((w) => <button key={w} className="wordcard" onClick={() => insert(w, 'words')}>{w}</button>)}
-                </div>
-                <h4>LV1 · Connectors for this block</h4>
-                <div className="kit-row">
-                  {(BLOCK_CONNECTORS[active] || []).map((c) => <button key={c} className="wordcard conn" onClick={() => insert(c, 'words')}>{c}</button>)}
-                </div>
+                <section className="kit-sec lv1">
+                  <div className="kit-sec-head"><span className="lv-badge">LV1</span> Word cards <small>tap to add</small></div>
+                  <div className="kit-row">
+                    {k.words.map((w) => <button key={w} className="wordcard" onClick={() => insert(w, 'words')}>{w}</button>)}
+                  </div>
+                  <div className="kit-sec-head"><span className="lv-badge">LV1</span> Connectors for this block</div>
+                  <div className="kit-row">
+                    {(BLOCK_CONNECTORS[active] || []).map((c) => <button key={c} className="wordcard conn" onClick={() => insert(c, 'words')}>{c}</button>)}
+                  </div>
+                </section>
 
                 {step >= 2 && (
-                  <>
-                    <h4>LV2 · Phrase cards</h4>
+                  <section className="kit-sec lv2">
+                    <div className="kit-sec-head"><span className="lv-badge">LV2</span> Phrase cards <small>tap to add</small></div>
                     <div className="kit-row">
-                      {k.phrases.map((w) => <button key={w} className="wordcard phrase" onClick={() => insert(w, 'phrases')}>{w}</button>)}
+                      {k.phrases.map((w) => <button key={w} className="wordcard" onClick={() => insert(w, 'phrases')}>{w}</button>)}
                     </div>
-                  </>
+                  </section>
                 )}
                 {step >= 3 && (
-                  <>
-                    <h4>LV3 · Example sentence — read it, then write your own</h4>
+                  <section className="kit-sec lv3">
+                    <div className="kit-sec-head"><span className="lv-badge">LV3</span> Example sentence <small>read it, then write your own</small></div>
                     <p className="example-sent">{k.examples[draft.stance || 'agree']}</p>
-                  </>
+                  </section>
                 )}
                 {step < 3 && (
-                  <button className="btn sm" onClick={moreHelp}>
-                    Need more help? Open LV{step + 1} · {step === 1 ? 'Phrases' : 'Example sentence'}
+                  <button className={`btn sm kit-more lv${step + 1}`} onClick={moreHelp}>
+                    Need more help? Open <b>LV{step + 1}</b> · {step === 1 ? 'Phrases' : 'Example sentence'}
                   </button>
                 )}
               </div>
