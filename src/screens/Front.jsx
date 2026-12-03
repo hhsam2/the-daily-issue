@@ -1,0 +1,165 @@
+import { useState } from 'react'
+import { TOPICS, CATEGORIES, RANKS, BADGES } from '../lib/content.js'
+import { useStore, update } from '../lib/store.js'
+import { go } from '../lib/router.js'
+import Reporter from '../components/Reporter.jsx'
+import Scene from '../components/Scenes.jsx'
+import Icon from '../components/Icon.jsx'
+import BadgeMedal from '../components/BadgeMedal.jsx'
+
+const dayIndex = () => Math.floor(Date.now() / 86400000) % TOPICS.length
+const cap = (c) => c[0] + c.slice(1).toLowerCase()
+
+export function topicStatus(s, id) {
+  if (s.records.some((r) => r.topicId === id)) return 'published'
+  if (s.drafts[id]?.step) return 'draft'
+  return 'new'
+}
+
+
+export default function Front() {
+  const s = useStore()
+  const [cat, setCat] = useState(TOPICS[dayIndex()].category)
+  const lead = TOPICS.find((t) => t.category === cat)
+  const others = TOPICS.filter((t) => t.id !== lead.id)
+  const status = topicStatus(s, lead.id)
+  const p = s.profile
+
+  return (
+    <>
+      <div className="sections" role="tablist" aria-label="Today's issues">
+        <span className="sections-label">Today’s issues</span>
+        {CATEGORIES.map((c) => (
+          <button key={c} role="tab" aria-selected={cat === c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{cap(c)}</button>
+        ))}
+      </div>
+
+      <div className="front-grid">
+        {/* ---------- lead story ---------- */}
+        <article className="lead-story">
+          <div className="lead-grid">
+            <div className="lead-text">
+              <div className="kicker-row">
+                <span className="kicker">{cap(lead.category)} · Today’s issue</span>
+                {status === 'published' && <span className="stamp"><Icon name="check" size={13} /> Published</span>}
+              </div>
+              <h2 className="headline">{lead.headline}</h2>
+              <p className="deck">{lead.dek}</p>
+              <div className="cta">
+                {status === 'published' ? (
+                  <>
+                    <button className="btn primary" onClick={() => go('newspaper')}>Read my column</button>
+                    <button className="btn ghost" onClick={() => go('mission/' + lead.id)}>Write again</button>
+                  </>
+                ) : (
+                  <button className="btn primary lg" onClick={() => go('mission/' + lead.id)}>
+                    {status === 'draft' ? 'Continue my column' : 'Read the story & write'} <Icon name="arrow" />
+                  </button>
+                )}
+              </div>
+              <div className="meta">3 min read · 5-sentence opinion column · Editor Penny checks it with you</div>
+            </div>
+            <figure className="news-photo">
+              <Scene topicId={lead.id} outfit={p.outfit} />
+              <figcaption>{lead.caption}<span>Illustration: The Daily Issue</span></figcaption>
+            </figure>
+          </div>
+          <p className="summary-cols dropcap">{lead.article.paragraphs[0]} <button className="linkbtn" onClick={() => go('mission/' + lead.id)}>Continue reading →</button></p>
+          <section className="newsroom">
+            <h3 className="col-head">The newsroom</h3>
+            <div className="newsroom-grid">
+              <PressPass />
+              <div>
+                <div className="row" style={{ marginBottom: 12 }}>
+                  <b style={{ fontSize: 18 }}>Effort badges</b>
+                  <span className="spacer" />
+                  <span className="count">{p.badges.length} / {BADGES.length}</span>
+                </div>
+                <div className="badges">
+                  {BADGES.map((b) => {
+                    const got = p.badges.includes(b.id)
+                    return (
+                      <div key={b.id} className={'badge ' + (got ? 'got' : 'locked')} title={b.desc}>
+                        <BadgeMedal badge={b} earned={got} size={62} />
+                        <b>{b.name}</b>
+                        <span>{got ? 'Earned' : b.desc}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        {/* ---------- sidebar ---------- */}
+        <aside className="side-col">
+          <h3 className="col-head">More of today’s issues</h3>
+          {others.map((t) => {
+            const st = topicStatus(s, t.id)
+            return (
+              <button key={t.id} className="side-story" onClick={() => go('mission/' + t.id)}>
+                <div className="thumb"><Scene topicId={t.id} outfit={p.outfit} /></div>
+                <span className="kicker">{cap(t.category)}</span>
+                <h4>{t.headline}</h4>
+                <p className="side-dek">{t.dek}</p>
+                <span className="side-cta">
+                  {st === 'published' ? <><Icon name="check" size={14} /> Published</> : st === 'draft' ? 'Continue →' : 'Choose this topic →'}
+                </span>
+              </button>
+            )
+          })}
+        </aside>
+      </div>
+
+    </>
+  )
+}
+
+function PressPass() {
+  const s = useStore()
+  const p = s.profile
+  const published = s.records.length
+  const nextRank = RANKS[p.rank + 1]
+  return (
+    <div className="press-pass">
+      <div className="pp-top">
+        <span>PRESS</span>
+        <span>The Daily Issue</span>
+      </div>
+      <div className="pp-body">
+        <div className="pp-photo"><Reporter outfit={p.outfit} size={96} face /></div>
+        <div style={{ minWidth: 0 }}>
+          <div className="pp-name">@{p.name || 'reporter'}</div>
+          <div className="pp-rank">{RANKS[p.rank].name} <span>{RANKS[p.rank].ko}</span></div>
+          <div className="pp-stats">
+            <div><b>{p.xp}</b><span>XP</span></div>
+            <div><b>{p.streak}</b><span>day streak</span></div>
+            <div><b>{published}/{TOPICS.length}</b><span>published</span></div>
+          </div>
+        </div>
+      </div>
+      <div className="pp-bar">
+        <div className="bar"><i style={{ width: `${(published / TOPICS.length) * 100}%` }} /></div>
+        <span>{nextRank ? `Next rank: ${nextRank.name}` : 'Top rank reached'}</span>
+      </div>
+      <div className="row" style={{ padding: '0 18px 18px', gap: 8 }}>
+        <button className="btn sm" onClick={() => go('dress')}>Dress up</button>
+        <EditName />
+      </div>
+    </div>
+  )
+}
+
+function EditName() {
+  const s = useStore()
+  const [open, setOpen] = useState(false)
+  const [v, setV] = useState(s.profile.name)
+  if (!open) return <button className="btn sm ghost" onClick={() => { setV(s.profile.name); setOpen(true) }}>Edit name</button>
+  return (
+    <span className="row" style={{ gap: 6 }}>
+      <input type="text" value={v} onChange={(e) => setV(e.target.value)} style={{ width: 150, padding: '6px 10px' }} aria-label="Reporter name" />
+      <button className="btn sm dark" onClick={() => { if (v.trim().length >= 2) update((n) => { n.profile.name = v.trim().replace(/\s+/g, '_').slice(0, 20) }); setOpen(false) }}>Save</button>
+    </span>
+  )
+}
