@@ -182,7 +182,13 @@ export function useDraft(topicId) {
   return [draft, set]
 }
 
-export function resetAll() {
+export async function resetAll() {
   state = fresh()
-  save()
+  state.updatedAt = new Date().toISOString()
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ }
+  listeners.forEach((l) => l(state))
+  if (cloudEnabled && user) {
+    clearTimeout(cloudTimer)
+    await saveUserDoc(user.uid, cloudDoc())
+  }
 }

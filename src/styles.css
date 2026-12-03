@@ -533,3 +533,7 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .trash-btn:hover { color: var(--accent); background: var(--accent-soft); }
 .art-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 @media print { .no-print { display: none !important; } }
+
+.reset-all { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.reset-all .linkbtn { display: inline-flex; align-items: center; gap: 6px; color: #8c8c8c; text-decoration: none; }
+.reset-all .linkbtn:hover { color: var(--accent); }

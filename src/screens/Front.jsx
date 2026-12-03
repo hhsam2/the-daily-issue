@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { TOPICS, CATEGORIES, RANKS, BADGES } from '../lib/content.js'
-import { useStore, update } from '../lib/store.js'
+import { useStore, update, resetAll } from '../lib/store.js'
 import { go } from '../lib/router.js'
 import Reporter from '../components/Reporter.jsx'
 import Scene from '../components/Scenes.jsx'
 import Icon from '../components/Icon.jsx'
 import BadgeMedal from '../components/BadgeMedal.jsx'
+import ConfirmSlip from '../components/ConfirmSlip.jsx'
 
 const dayIndex = () => Math.floor(Date.now() / 86400000) % TOPICS.length
 const cap = (c) => c[0] + c.slice(1).toLowerCase()
@@ -124,6 +125,7 @@ export default function Front() {
               </div>
             </div>
           </section>
+          <ResetAll />
         </article>
 
         {/* ---------- sidebar ---------- */}
@@ -148,6 +150,27 @@ export default function Front() {
       </div>
 
     </>
+  )
+}
+
+function ResetAll() {
+  const [ask, setAsk] = useState(false)
+  const [err, setErr] = useState(null)
+  const run = async () => {
+    setErr(null)
+    try { await resetAll(); window.scrollTo(0, 0) } catch { setErr('지우지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.') }
+  }
+  return (
+    <div className="reset-all">
+      <button className="linkbtn small" onClick={() => setAsk(true)}><Icon name="trash" size={15} /> Reset all my records</button>
+      {err && <span className="small" style={{ color: 'var(--accent)' }}>{err}</span>}
+      {ask && (
+        <ConfirmSlip title="Erase everything?"
+          lines={['칼럼, 초안, 노트, 단어가 모두 지워지고', 'XP, 배지, 옷도 처음으로 돌아가요.', '지운 기록은 되돌릴 수 없어요.']}
+          keep="Keep my records" confirm="Erase all"
+          onConfirm={run} onClose={() => setAsk(false)} />
+      )}
+    </div>
   )
 }
 
