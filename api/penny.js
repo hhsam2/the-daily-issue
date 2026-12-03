@@ -69,7 +69,7 @@ async function gemini(prompt, schema, system = COACH) {
       return JSON.parse(text)
     }
     last = `Gemini error ${r.status} (${model}): ` + (await r.text()).slice(0, 300)
-    if (r.status !== 404 && r.status !== 400) break // only switch models when the model is missing or rejects the request
+    if (![400, 404, 429, 500, 503].includes(r.status)) break // switch models when one is missing, busy or failing
   }
   throw Object.assign(new Error(last), { status: 502 })
 }
