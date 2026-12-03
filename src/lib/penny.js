@@ -546,3 +546,96 @@ export async function defineWord(word, sentence) {
   } catch { /* offline */ }
   return null
 }
+
+/* ------------------------------------------------------------------
+   "Penny, fix it for me" — only offered after Hint 3.
+   Fixes ONLY the one problem and keeps the rest of the student's text.
+------------------------------------------------------------------ */
+const IRREGULAR_PLURAL = { child: 'children', person: 'people', man: 'men', woman: 'women' }
+const pluralize = (w) => {
+  const low = w.toLowerCase()
+  if (IRREGULAR_PLURAL[low]) return IRREGULAR_PLURAL[low]
+  if (/[^aeiou]y$/i.test(w)) return w.slice(0, -1) + 'ies'
+  if (/(s|x|z|ch|sh)$/i.test(w)) return w + 'es'
+  return w + 's'
+}
+const singularize = (w) => {
+  const low = w.toLowerCase()
+  const inv = Object.entries(IRREGULAR_PLURAL).find(([, p]) => p === low)
+  if (inv) return inv[0]
+  if (/ies$/i.test(w)) return w.slice(0, -3) + 'y'
+  if (/(ches|shes|xes|ses)$/i.test(w)) return w.slice(0, -2)
+  return w.replace(/s$/i, '')
+}
+const PARTICIPLE = { allow: 'allowed', ban: 'banned', use: 'used', force: 'forced', make: 'made', give: 'given', close: 'closed', protect: 'protected', teach: 'taught' }
+const ADVERB = { easy: 'easily', wise: 'wisely', quick: 'quickly', careful: 'carefully', slow: 'slowly', clear: 'clearly', safe: 'safely', bad: 'badly', good: 'well', quiet: 'quietly', real: 'really', creative: 'creatively', happy: 'happily' }
+const COMPARATIVE = { fast: 'faster', easy: 'easier', big: 'bigger', small: 'smaller', cheap: 'cheaper', hot: 'hotter', cold: 'colder', safe: 'safer', quick: 'quicker', happy: 'happier', busy: 'busier', short: 'shorter', long: 'longer', young: 'younger', old: 'older', strong: 'stronger', cool: 'cooler', nice: 'nicer', hard: 'harder' }
+const PAST = { use: 'used', go: 'went', have: 'had', do: 'did', see: 'saw', get: 'got', make: 'made', eat: 'ate', buy: 'bought', write: 'wrote', study: 'studied', learn: 'learned', copy: 'copied', scroll: 'scrolled', sleep: 'slept', feel: 'felt', ask: 'asked', find: 'found', watch: 'watched', "can't": "couldn't", 'can’t': 'couldn’t', can: 'could', is: 'was', are: 'were', try: 'tried', play: 'played' }
+const AGREE = { "doesn't": "don't", 'doesn’t': 'don’t', does: 'do', has: 'have', is: 'are', was: 'were' }
+const THIRD = { have: 'has', do: 'does', go: 'goes' }
+const keepCase = (from, to) => (/^[A-Z]/.test(from) ? to[0].toUpperCase() + to.slice(1) : to)
+const thirdPerson = (v) => THIRD[v.toLowerCase()] || (/[^aeiou]y$/i.test(v) ? v.slice(0, -1) + 'ies' : /(s|x|z|ch|sh|o)$/i.test(v) ? v + 'es' : v + 's')
+const SPELL_FIX = {
+  homwork: 'homework', becuase: 'because', becasue: 'because', frist: 'first', beleive: 'believe', alot: 'a lot', thier: 'their', recieve: 'receive', untill: 'until', definately: 'definitely',
+  enviroment: 'environment', opinon: 'opinion', studnets: 'students', studnet: 'student', conclution: 'conclusion', exemple: 'example', importent: 'important', probelm: 'problem',
+  plastik: 'plastic', vacaton: 'vacation', freind: 'friend', freinds: 'friends', becaus: 'because', teh: 'the', wich: 'which', realy: 'really', usefull: 'useful', helpfull: 'helpful',
+  truely: 'truly', goverment: 'government', diffrent: 'different', tommorow: 'tomorrow', writting: 'writing',
+}
+
+// Returns the fixed word/phrase for one local note, or null if Penny cannot fix it word-for-word.
+function fixPiece(issue, piece) {
+  const r = issue.rule
+  const w = piece
+  if (r.startsWith('spell:')) return keepCase(w, SPELL_FIX[w.toLowerCase()] || w)
+  switch (r) {
+    case 'plural': case 'quantifier': return keepCase(w, pluralize(w))
+    case 'every-plural': return keepCase(w, singularize(w))
+    case 'passive': return w.replace(/(allow|ban|use|force|make|give|close|protect|teach)$/i, (v) => PARTICIPLE[v.toLowerCase()] || v + 'ed')
+    case 'modal-s': return w.replace(/(\w+?)(es|s)$/i, (all, stem, end) => (/(sh|ch|x|ss|o)$/i.test(stem) && end === 'es' ? stem : all.slice(0, -1)))
+    case 'adverb': return keepCase(w, ADVERB[w.toLowerCase()] || w + 'ly')
+    case 'comparative': return w.replace(/more\s+(\w+)/i, (_, a) => COMPARATIVE[a.toLowerCase()] || a + 'er')
+    case 'article': return (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w
+    case 'past-tense': return keepCase(w, PAST[w.toLowerCase()] || w + 'ed')
+    case 'agreement': return keepCase(w, AGREE[w.toLowerCase()] || w)
+    case 'third-person': return keepCase(w, thirdPerson(w))
+    case 'more-better': return w.replace(/^more\s+/i, '')
+    case 'am-agree': return w.replace(/\s+(am|are|'m|’m|'re|’re)\s+/i, ' ')
+    case 'in-other-hand': return w.replace(/^in/i, (m) => (m[0] === 'I' ? 'On' : 'on'))
+    case 'lower-i': return 'I'
+    case 'noun-number': return 'the ' + w
+    default: return null
+  }
+}
+
+export function localFix(issue, text, blockType, kitExample) {
+  const r = issue.rule || ''
+  if (r === 'capital') return { text: text.trim()[0].toUpperCase() + text.trim().slice(1), why: 'A sentence starts with a capital letter.', whyKo: '문장은 대문자로 시작해요.' }
+  if (r === 'end-punct') return { text: text.trimEnd() + '.', why: 'A sentence ends with a period.', whyKo: '문장 끝에는 마침표를 찍어요.' }
+  if (r === 'other-connector') return { text: 'However, ' + text.trim()[0].toLowerCase() + text.trim().slice(1), why: '"However" shows that a different opinion is coming.', whyKo: 'However는 반대 의견이 나온다는 신호예요.' }
+  if (r === 'conclusion-connector') return { text: 'In conclusion, ' + text.trim()[0].toLowerCase() + text.trim().slice(1), why: '"In conclusion" tells readers you are finishing.', whyKo: 'In conclusion은 글을 마무리한다는 신호예요.' }
+  if (issue.type === 'content') {
+    // Penny can't invent the student's idea; she shows a model sentence instead.
+    return kitExample ? { model: kitExample, why: 'Here is a model sentence. Use it as a guide and write your own idea.', whyKo: '모범 문장이에요. 참고해서 내 생각으로 다시 써 보세요.' } : null
+  }
+  const at = findWord(text, issue.target, issue.start)
+  if (at < 0) return null
+  const fixed = fixPiece(issue, issue.target)
+  if (fixed == null || fixed === issue.target) return null
+  return { text: text.slice(0, at) + fixed + text.slice(at + issue.target.length), why: issue.hint2 || '', whyKo: '' }
+}
+
+export async function pennyFix(issue, block, source, kitExample) {
+  if (source === 'ai' && issue.rule?.startsWith('ai:')) {
+    try {
+      const d = await callApi({ mode: 'fix', block: { id: block.id, label: block.label, text: block.text }, issue: { type: issue.type, target: issue.target, fix: issue.fix } }, 12000)
+      if (d && d.corrected_text && d.corrected_text.trim() && d.corrected_text.trim() !== block.text.trim()) {
+        return { text: d.corrected_text.trim(), why: d.explanation || '', whyKo: d.explanation_ko || '' }
+      }
+    } catch { /* fall back below */ }
+    // fall back: find a matching local rule at the same place
+    const local = localAnalyzeBlock(block).find((l) => l.target && (l.target.includes(issue.target) || issue.target.includes(l.target)))
+    if (local) return localFix(local, block.text, block.type, kitExample)
+    return issue.type === 'content' && kitExample ? localFix({ type: 'content' }, block.text, block.type, kitExample) : null
+  }
+  return localFix(issue, block.text, block.type, kitExample)
+}

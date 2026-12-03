@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOPICS, BLOCK_TYPES, RANKS, XP, BLOCK_CONNECTORS, ALL_CONNECTORS, NOTE_FOR } from '../lib/content.js'
 import { useStore, update, useDraft, giveBadge, addWord, touchStreak } from '../lib/store.js'
-import { analyzeColumn, recheckBlock, applyRecheck, privacyCheck, lookup, defineWord, findWord } from '../lib/penny.js'
+import { analyzeColumn, recheckBlock, applyRecheck, privacyCheck, lookup, defineWord, findWord, pennyFix, localAnalyzeBlock } from '../lib/penny.js'
 import { go } from '../lib/router.js'
 import { speak } from '../lib/speak.js'
 import Icon from '../components/Icon.jsx'
@@ -514,11 +514,11 @@ function Highlighted({ block, issues, states, selId, firstOpen, onPick }) {
   placed.forEach((i) => {
     if (i.at > pos) parts.push(text.slice(pos, i.at))
     const st = states[i.id]?.status
-    const cls = ['hl', i.type, i.id === selId ? 'sel' : '', st === 'fixed' ? 'done' : '', st === 'skip' ? 'skip' : ''].join(' ')
+    const cls = ['hl', i.type, i.id === selId ? 'sel' : '', st === 'fixed' || st === 'penny' ? 'done' : '', st === 'penny' ? 'by-penny' : '', st === 'skip' ? 'skip' : ''].join(' ')
     parts.push(
       <mark key={i.id} className={cls} onClick={() => st === 'open' && onPick(i.id)} role="button" tabIndex={st === 'open' ? 0 : -1} onKeyDown={(e) => e.key === 'Enter' && st === 'open' && onPick(i.id)}>
         <Tail text={text.slice(i.at, i.at + i.target.length)}>
-          <sup>{st === 'fixed' ? '✓' : i.n}</sup>
+          <sup>{st === 'fixed' ? '✓' : st === 'penny' ? 'P' : i.n}</sup>
           {i.id === firstOpen && <span className="start-here">START HERE</span>}
         </Tail>
       </mark>,
@@ -549,7 +549,30 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
   const [text, setText] = useState(block.text)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [pfix, setPfix] = useState(null) // null | 'loading' | { text, model, why, whyKo } | 'none'
   const before = useRef(block.text)
+  const topic = TOPICS.find((t) => t.id === draft.topicId)
+  const kitExample = topic?.kit?.[block.type]?.examples?.[draft.stance || 'agree']
+
+  const askPenny = async () => {
+    setPfix('loading')
+    const r = await pennyFix(issue, block, draft.source, kitExample)
+    setPfix(r || 'none')
+  }
+  const useFix = () => {
+    const newText = pfix.text
+    const res = { aiFixed: null, aiNew: [], now: localAnalyzeBlock({ ...block, text: newText }) }
+    const out = applyRecheck(draft.issues, draft.issueState, block.id, newText, res, issue)
+    setDraft((d, n) => {
+      d.blocks[block.id] = newText
+      d.issueState[issue.id].status = 'penny'
+      out.close.forEach((id) => { if (id !== issue.id) d.issueState[id].status = 'fixed' })
+      if (draft.source !== 'ai') out.add.forEach((x) => { d.issues.push(x); d.issueState[x.id] = { status: 'open', hint: 1 } })
+      n.fixes.push({ date: new Date().toISOString(), topicId: draft.topicId, block: block.label, type: issue.type, before: block.text, after: newText, status: 'penny', hint: 4 })
+    })
+    setMsg({ ok: true, text: 'Penny fixed it. Read the new sentence aloud once!' })
+    setTimeout(onNext, 1500)
+  }
   const showPraise = !draft.praiseShown || draft.praiseShown === issue.id
   useEffect(() => { if (!draft.praiseShown) setDraft((d) => { d.praiseShown = issue.id }) }, []) // eslint-disable-line
   const style = TYPE_STYLE[issue.type] || TYPE_STYLE.grammar
@@ -617,6 +640,33 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
       {st.hint >= 2 && <div className="more"><b>Hint 2</b> · {issue.hint2}</div>}
       {st.hint >= 3 && <div className="more"><b>Hint 3</b> · {issue.hint3}</div>}
 
+      {pfix && (
+        <div className="penny-fix">
+          {pfix === 'loading' ? <p className="muted" style={{ margin: 0 }}>Penny is fixing it…</p>
+            : pfix === 'none' ? (
+              <p style={{ margin: 0 }}>Penny can’t fix this one word-for-word. Try rewriting it in your own words, or save it for next time.</p>
+            ) : pfix.model ? (
+              <>
+                <div className="pf-label">Model sentence</div>
+                <p className="pf-after">{pfix.model}</p>
+                <p className="small muted" style={{ margin: '6px 0 10px' }}>{pfix.why} {pfix.whyKo && <span>({pfix.whyKo})</span>}</p>
+                <button className="btn sm dark" onClick={() => { setPfix(null); setEditing(true) }}>Rewrite it myself</button>
+              </>
+            ) : (
+              <>
+                <div className="pf-label">Penny’s fix</div>
+                <p className="pf-before">{block.text}</p>
+                <p className="pf-after">{pfix.text}</p>
+                {(pfix.why || pfix.whyKo) && <p className="small muted" style={{ margin: '6px 0 10px' }}>{pfix.why} {pfix.whyKo && <span>({pfix.whyKo})</span>}</p>}
+                <div className="row" style={{ gap: 8 }}>
+                  <button className="btn sm dark" onClick={useFix}>Use this fix</button>
+                  <button className="btn sm ghost" onClick={() => { setPfix(null); setEditing(true) }}>I’ll type it myself</button>
+                </div>
+              </>
+            )}
+        </div>
+      )}
+
       {editing ? (
         <div className="fixbox">
           <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} autoFocus />
@@ -624,6 +674,7 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
             <button className="btn sm primary" disabled={busy || text.trim() === ''} onClick={check}>{busy ? 'Checking…' : 'Check again'}</button>
             <button className="btn sm ghost" onClick={() => { setEditing(false); setText(block.text) }}>Cancel</button>
             <span className="spacer" />
+            {st.hint >= 3 && !pfix && <button className="btn sm penny-btn" onClick={() => { setEditing(false); askPenny() }}>Ask Penny to fix it</button>}
             {st.hint >= 3 && (st.tries || 0) >= 1 && <button className="btn sm ghost" onClick={skip}>Try next time</button>}
           </div>
         </div>
@@ -631,6 +682,7 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
         <div className="row" style={{ marginTop: 12, gap: 8 }}>
           <button className="btn sm dark" onClick={() => setEditing(true)}>Fix it now</button>
           {st.hint < 3 && <button className="btn sm" onClick={moreHint}>More hint</button>}
+          {st.hint >= 3 && !pfix && <button className="btn sm penny-btn" onClick={askPenny}>Ask Penny to fix it</button>}
           <button className="btn sm ghost" onClick={() => setKo(!ko)}>한국어 도움</button>
         </div>
       )}
@@ -650,7 +702,8 @@ function Publish({ topic, draft, setDraft, blocks, back }) {
   const st = draft.issueState || {}
   const fixed = issues.filter((i) => st[i.id]?.status === 'fixed')
   const h1 = fixed.filter((i) => st[i.id].hint === 1).length
-  const hard = issues.filter((i) => st[i.id]?.hint === 3 || st[i.id]?.status === 'skip').length
+  const hard = issues.filter((i) => st[i.id]?.hint === 3 || ['skip', 'penny'].includes(st[i.id]?.status)).length
+  const byPenny = issues.filter((i) => st[i.id]?.status === 'penny').length
 
   const publish = () => {
     let res = {}
@@ -727,6 +780,7 @@ function Publish({ topic, draft, setDraft, blocks, back }) {
             <div className="stat"><b>{issues.length}</b><span>notes found</span></div>
             <div className="stat"><b>{fixed.length}</b><span>fixed by me</span></div>
             <div className="stat"><b>{h1}</b><span>fixed with Hint 1</span></div>
+            <div className="stat"><b>{byPenny}</b><span>fixed by Penny</span></div>
             <div className="stat"><b>{draft.kitUsed.words + draft.kitUsed.phrases}</b><span>Press Kit cards used</span></div>
           </div>
           <p className="small muted">Press Kit: {draft.kitUsed.words} words, {draft.kitUsed.phrases} phrases, {draft.kitUsed.examples} example sentences viewed.</p>

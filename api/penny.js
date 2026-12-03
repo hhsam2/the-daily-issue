@@ -43,26 +43,26 @@ const SCHEMAS = {
 // Try the configured model first, then fall back to newer ones if Google retired it.
 const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'].filter(Boolean)
 
-async function callModel(model, key, prompt, schema) {
+async function callModel(model, key, prompt, schema, system) {
   const generationConfig = { temperature: 0.2, responseMimeType: 'application/json', responseSchema: schema }
   if (model.startsWith('gemini-2.5')) generationConfig.thinkingConfig = { thinkingBudget: 0 }
   return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: COACH }] },
+      systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
       generationConfig,
     }),
   })
 }
 
-async function gemini(prompt, schema) {
+async function gemini(prompt, schema, system = COACH) {
   const key = process.env.GEMINI_API_KEY
   if (!key) throw Object.assign(new Error('GEMINI_API_KEY is not set'), { status: 503 })
   let last = ''
   for (const model of [...new Set(MODELS)]) {
-    const r = await callModel(model, key, prompt, schema)
+    const r = await callModel(model, key, prompt, schema, system)
     if (r.ok) {
       const data = await r.json()
       const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('') || '{}'
@@ -95,6 +95,16 @@ export default async function handler(req, res) {
       const out = await gemini(
         `Define the English word "${body.word}" as used in this sentence: "${body.sentence}". Give "meaning": a short easy-English meaning (under 12 words, CEFR A2) and "ko": a short Korean meaning.`,
         { type: 'OBJECT', properties: { meaning: { type: 'STRING' }, ko: { type: 'STRING' } }, required: ['meaning', 'ko'] },
+      )
+      return res.status(200).json(out)
+    }
+    if (body.mode === 'fix') {
+      // Only used after Hint 3, when the student asked Penny to show the fix.
+      const { block, issue } = body
+      const out = await gemini(
+        `The student could not fix this problem after three hints, so now you may show the answer.\nBlock: ${block.label}\nText: ${block.text}\nProblem (${issue.type}) around "${issue.target}": ${issue.fix}\n\nReturn "corrected_text": the same text with ONLY this one problem fixed (change as little as possible; keep the student's ideas and other words). Return "explanation": one short easy-English sentence about the rule, and "explanation_ko": the same in Korean.`,
+        { type: 'OBJECT', properties: { corrected_text: { type: 'STRING' }, explanation: { type: 'STRING' }, explanation_ko: { type: 'STRING' } }, required: ['corrected_text', 'explanation', 'explanation_ko'] },
+        'You are Editor Penny, a kind English writing coach for Grade 2 high school students in Korea. The student already tried three hints. Show the corrected text for ONE problem only, changing as few words as possible. Never change the student\'s opinion or ideas. Answer only in JSON.',
       )
       return res.status(200).json(out)
     }

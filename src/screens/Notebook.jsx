@@ -58,9 +58,9 @@ export default function Notebook() {
               <div className="row small muted" style={{ marginBottom: 6 }}>
                 <span>{TYPE[f.type] || f.type} · {f.block}</span>
                 <span className="spacer" />
-                {f.status === 'fixed' ? <span className="stamp">Fixed · Hint {f.hint}</span> : <span className="chip">Try again next time</span>}
+                {f.status === 'fixed' ? <span className="stamp">Fixed · Hint {f.hint}</span> : f.status === 'penny' ? <span className="chip">Fixed by Penny · review it</span> : <span className="chip">Try again next time</span>}
               </div>
-              {f.status === 'fixed' ? (
+              {f.status === 'fixed' || f.status === 'penny' ? (
                 <>
                   <div className="before">{f.before}</div>
                   <div className="after">{f.after}</div>

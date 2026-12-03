@@ -23,7 +23,7 @@ export default function Teacher() {
         <span className="spacer" />
         {recs.length > 0 && <button className="btn sm" onClick={csv}>Download CSV</button>}
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>Read-only records. <span className="small">(Draft: this shows records saved in this browser. With a database, only the teacher account will see all students.)</span></p>
+      <p className="muted" style={{ marginTop: 0 }}>Read-only records. Hint levels: 1–3 = hint used · P = Penny fixed it · × = try again next time. <span className="small">(Draft: this shows records saved in this browser. With a database, only the teacher account will see all students.)</span></p>
       {recs.length === 0 ? <div className="empty">No published columns yet.</div> : (
         <div style={{ overflowX: 'auto' }}>
           <table className="t">
@@ -39,7 +39,7 @@ export default function Teacher() {
                     <td>{r.headline}</td>
                     <td>{r.stance}</td>
                     <td>{r.notesFixed} / {r.notesFound}</td>
-                    <td>{r.hintLevels.length ? r.hintLevels.map((h) => (h.status === 'skip' ? '×' : h.hint)).join(' ') : '—'}</td>
+                    <td>{r.hintLevels.length ? r.hintLevels.map((h) => (h.status === 'skip' ? '×' : h.status === 'penny' ? 'P' : h.hint)).join(' ') : '—'}</td>
                     <td className="small">{r.kitUsed.words}w · {r.kitUsed.phrases}p · {r.kitUsed.examples}ex</td>
                     <td>{r.words}</td>
                     <td><button className="btn sm ghost" onClick={() => setOpen(open === r.id ? null : r.id)}>{open === r.id ? 'Hide' : 'View'}</button></td>
