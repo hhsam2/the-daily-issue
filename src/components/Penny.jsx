@@ -13,15 +13,16 @@ const KNIT_D = '#C08B2C'
 const RED = '#C2412D'
 
 export default function Penny({ size = 48, mood = 'smile', bust = true, reading = false, title = 'Editor Penny' }) {
-  const vb = bust ? '50 34 100 100' : '0 0 200 210'
+  const vb = bust ? '46 32 108 108' : '0 0 200 196'
   return (
-    <svg viewBox={vb} width={size} height={size * (bust ? 1 : 1.05)} role="img" aria-label={title} overflow="visible">
-      {!bust && <ellipse cx="100" cy="204" rx="62" ry="6" fill="#000" opacity=".08" />}
+    <svg viewBox={vb} width={size} height={size * (bust ? 1 : 0.98)} role="img" aria-label={title} overflow="visible">
+      {!bust && <ellipse cx="100" cy="194" rx="62" ry="6" fill="#000" opacity=".08" />}
 
       {/* back hair (bob) */}
       <path d="M52 88c-4-36 18-60 48-60s52 24 48 60c-1 14 2 26 8 34-12 6-28 4-36-4H80c-8 8-24 10-36 4 6-8 9-20 8-34z" fill={HAIR_D} />
 
       {/* body: shirt + cardigan */}
+      <g transform="translate(0 -14)">
       <path d="M44 210c0-38 22-62 56-62s56 24 56 62z" fill={KNIT} />
       <path d="M86 148l14 26 14-26z" fill="#FFFDF8" />
       <path d="M86 148l-8 10 12 10zM114 148l8 10-12 10z" fill="#FFFDF8" />
@@ -30,9 +31,10 @@ export default function Penny({ size = 48, mood = 'smile', bust = true, reading 
       <circle cx="104" cy="200" r="2.6" fill={KNIT_D} />
       {/* cardigan rib */}
       <path d="M86 148c-2 10 4 22 14 26M114 148c2 10-4 22-14 26" stroke={KNIT_D} strokeWidth="3" fill="none" />
+      </g>
 
       {/* neck */}
-      <path d="M90 128h20v22c-6 4-14 4-20 0z" fill={SKIN_D} />
+      <path d="M91 120h18v15c-5 3-13 3-18 0z" fill={SKIN_D} />
 
       {/* red pencil tucked behind her left ear */}
       <g transform="rotate(-24 140 78)">
@@ -67,7 +69,7 @@ export default function Penny({ size = 48, mood = 'smile', bust = true, reading 
       </g>
 
       {reading && (
-        <g>
+        <g transform="translate(0 -14)">
           {/* hands holding a proof sheet */}
           <rect x="70" y="150" width="60" height="50" rx="2" fill="#FFFDF8" transform="rotate(-6 100 175)" />
           <g stroke="#C9C3B6" strokeWidth="2.4" strokeLinecap="round" transform="rotate(-6 100 175)">
