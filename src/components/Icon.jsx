@@ -9,6 +9,7 @@ export const P = {
   back: 'M19 12H5M11 6l-6 6 6 6',
   check: 'M5 12l5 5 9-10',
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
+  reset: 'M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4',
 }
 export default function Icon({ name, size = 18, stroke = 2 }) {
   return (

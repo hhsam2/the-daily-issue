@@ -508,3 +508,8 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .draft-item b { font-family: 'Source Serif 4', Georgia, serif; font-size: 17px; line-height: 1.3; }
 .draft-meta { font-size: 13px; color: #777; }
 .draft-notice { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 1px solid var(--ink); padding: 10px 14px; margin: 14px 0 4px; font-size: 14.5px; word-break: keep-all; }
+
+.notes-head { display: flex; align-items: flex-start; gap: 10px; margin: 18px 0 10px; }
+.notes-head p { flex: 1; word-break: keep-all; }
+.clear-btn { flex: none; color: #8a2b1f; }
+.clear-btn:hover { background: #f3e6e3; color: #8a2b1f; }

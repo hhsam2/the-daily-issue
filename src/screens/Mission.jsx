@@ -64,6 +64,27 @@ export default function Mission({ topicId }) {
 }
 
 /* ------------------------------------------------------------------ */
+function ClearButton({ label, title, body, disabled, onClear }) {
+  const [ask, setAsk] = useState(false)
+  return (
+    <>
+      <button className="btn sm ghost clear-btn" disabled={disabled} onClick={() => setAsk(true)}><Icon name="reset" size={15} /> {label}</button>
+      {ask && (
+        <div className="overlay" onClick={() => setAsk(false)}>
+          <div className="modal" style={{ maxWidth: 420 }} onClick={(e) => e.stopPropagation()}>
+            <h3>{title}</h3>
+            <p className="muted" style={{ marginTop: 0, wordBreak: 'keep-all' }}>{body}</p>
+            <div className="row" style={{ marginTop: 18, justifyContent: 'flex-end', gap: 8 }}>
+              <button className="btn ghost" onClick={() => setAsk(false)}>Cancel</button>
+              <button className="btn primary" onClick={() => { onClear(); setAsk(false) }}>Clear</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
 function SaveDraft({ setDraft }) {
   const [msg, setMsg] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -120,7 +141,13 @@ function Briefing({ topic, draft, setDraft, lastFix, next }) {
               </button>
             ))}
           </div>
-          <p className="small muted" style={{ margin: '18px 0 10px' }}>Reporter’s notes — 한국어로 메모해도 괜찮아요. 이 메모는 다음 단계에서 문장 블록 옆에 그대로 보여요.</p>
+          <div className="notes-head">
+            <p className="small muted" style={{ margin: 0 }}>Reporter’s notes — 한국어로 메모해도 괜찮아요. 이 메모는 다음 단계에서 문장 블록 옆에 그대로 보여요.</p>
+            <ClearButton label="Clear notes" title="메모를 모두 지울까요?"
+              body="My reason, My example, The other side, My conclusion에 쓴 내용이 모두 지워져요. 찬성·반대 선택은 그대로 남아요."
+              disabled={!Object.values(draft.notes).some((t) => t && t.trim())}
+              onClear={() => setDraft((d) => { d.notes = {} })} />
+          </div>
           <label className="field"><span>My reason</span><textarea rows={2} value={draft.notes.reason || ''} onChange={(e) => setNote('reason', e.target.value)} placeholder="왜 그렇게 생각하나요? 이유를 하나 적어 보세요." /></label>
           <label className="field"><span>My example</span><textarea rows={2} value={draft.notes.example || ''} onChange={(e) => setNote('example', e.target.value)} placeholder="언제, 어디서, 무슨 일이 있었나요?" /></label>
           <label className="field"><span>The other side</span><textarea rows={2} value={draft.notes.other || ''} onChange={(e) => setNote('other', e.target.value)} placeholder="반대 입장인 사람은 뭐라고 말할까요?" /></label>
@@ -277,6 +304,10 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
         <div className="bar"><i style={{ width: `${(filled / blocks.length) * 100}%` }} /></div>
         <button className="btn sm ghost" onClick={() => speak(column)} disabled={!column}><Icon name="sound" size={16} /> Listen</button>
         <button className="btn sm ghost" onClick={() => speak(column, true)} disabled={!column}>Slow</button>
+        <ClearButton label="Clear all" title="쓴 문장을 모두 지울까요?"
+          body="모든 블록에 쓴 문장이 지워져요. 브리핑에서 쓴 메모는 그대로 남아요."
+          disabled={!filled}
+          onClear={() => { setDraft((d) => { d.blocks = {} }); sel.current = {} }} />
       </div>
 
       <div className="build">
