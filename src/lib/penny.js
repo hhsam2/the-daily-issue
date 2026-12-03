@@ -347,6 +347,8 @@ export function localAnalyzeBlock(block) {
       }
     }
     for (const hit of hits) {
+      // one note per mistake: two grammar rules can point at the same word ("many student")
+      if (r.type === 'grammar' && out.some((o) => o.type === 'grammar' && o.target === hit.target && o.start === hit.start)) continue
       const card = r.card(hit.m, block)
       out.push({
         rule: r.id, type: r.type, priority: PRIORITY[r.type], block: block.id, blockType: block.type,
