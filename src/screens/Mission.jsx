@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOPICS, BLOCK_TYPES, RANKS, XP, BLOCK_CONNECTORS, ALL_CONNECTORS, NOTE_FOR } from '../lib/content.js'
 import { useStore, update, useDraft, giveBadge, addWord, touchStreak } from '../lib/store.js'
-import { analyzeColumn, recheckBlock, privacyCheck, lookup, defineWord, sameIssue } from '../lib/penny.js'
+import { analyzeColumn, recheckBlock, privacyCheck, lookup, defineWord, sameIssue, findWord } from '../lib/penny.js'
 import { go } from '../lib/router.js'
 import { speak } from '../lib/speak.js'
 import Icon from '../components/Icon.jsx'
@@ -260,7 +260,6 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
           {blocks.map((b) => (
             <div key={b.id} className={'block' + (active === b.id ? ' active' : '')} style={{ '--c': b.color }} onClick={() => setActive(b.id)}>
               <header><b>{b.label}</b><span>{b.question}</span></header>
-              {noteFor(b.type) && <div className="block-memo"><span>내 메모</span>{noteFor(b.type)}</div>}
               <textarea
                 ref={(el) => (refs.current[b.id] = el)}
                 rows={2}
@@ -280,13 +279,24 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
             </button>
             {kitOpen && (
               <div className="kit-body">
-                <h4>Word cards — tap to add</h4>
+                <div className="kit-levels" role="tablist" aria-label="Press Kit levels">
+                  {['Words & connectors', 'Phrases', 'Example sentence'].map((name, i) => (
+                    <span key={name} className={'kit-level' + (step >= i + 1 ? ' open' : '')}>LV{i + 1} · {name}</span>
+                  ))}
+                </div>
+
+                <h4>LV1 · Word cards — tap to add</h4>
                 <div className="kit-row">
                   {k.words.map((w) => <button key={w} className="wordcard" onClick={() => insert(w, 'words')}>{w}</button>)}
                 </div>
+                <h4>LV1 · Connectors for this block</h4>
+                <div className="kit-row">
+                  {(BLOCK_CONNECTORS[active] || []).map((c) => <button key={c} className="wordcard conn" onClick={() => insert(c, 'words')}>{c}</button>)}
+                </div>
+
                 {step >= 2 && (
                   <>
-                    <h4>Phrase cards</h4>
+                    <h4>LV2 · Phrase cards</h4>
                     <div className="kit-row">
                       {k.phrases.map((w) => <button key={w} className="wordcard phrase" onClick={() => insert(w, 'phrases')}>{w}</button>)}
                     </div>
@@ -294,17 +304,15 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
                 )}
                 {step >= 3 && (
                   <>
-                    <h4>Example sentence — read it, then write your own</h4>
+                    <h4>LV3 · Example sentence — read it, then write your own</h4>
                     <p className="example-sent">{k.examples[draft.stance || 'agree']}</p>
                   </>
                 )}
-                <div className="row" style={{ justifyContent: 'space-between' }}>
-                  {step < 3 ? <button className="btn sm" onClick={moreHelp}>Need more help? {step === 1 ? 'Show phrases' : 'Show an example'}</button> : <span />}
-                </div>
-                <h4 style={{ marginTop: 14 }}>More connectors for this block</h4>
-                <div className="kit-row" style={{ marginBottom: 0 }}>
-                  {(BLOCK_CONNECTORS[active] || []).map((c) => <button key={c} className="wordcard conn" onClick={() => insert(c, 'words')}>{c}</button>)}
-                </div>
+                {step < 3 && (
+                  <button className="btn sm" onClick={moreHelp}>
+                    Need more help? Open LV{step + 1} · {step === 1 ? 'Phrases' : 'Example sentence'}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -465,8 +473,8 @@ function EditorCheck({ draft, setDraft, blocks, back, next }) {
 }
 
 function locate(text, issue) {
-  if (issue.start != null && text.substr(issue.start, issue.target.length) === issue.target) return issue.start
-  return text.indexOf(issue.target)
+  // whole-word match, closest to where the note was first found
+  return findWord(text, issue.target, issue.start)
 }
 
 function Highlighted({ block, issues, states, selId, firstOpen, onPick }) {
@@ -474,7 +482,7 @@ function Highlighted({ block, issues, states, selId, firstOpen, onPick }) {
   const mine = issues
     .map((i, n) => ({ ...i, n: n + 1 }))
     .filter((i) => i.block === block.id)
-    .map((i) => ({ ...i, at: locate(text, i) }))
+    .map((i) => ({ ...i, at: i.rule === 'end-punct' ? -1 : locate(text, i) }))
   const placed = []
   const extra = []
   mine.filter((i) => i.at >= 0).sort((a, b) => a.at - b.at || b.target.length - a.target.length).forEach((i) => {
@@ -544,7 +552,7 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
         // auto-close other open notes in this block that are gone now
         d.issues.forEach((o) => {
           if (o.id !== issue.id && o.block === block.id && d.issueState[o.id].status === 'open') {
-            const gone = o.rule?.startsWith('ai:') ? !text.includes(o.target) : !res.newIssues.some((x) => sameIssue(x, o))
+            const gone = o.rule?.startsWith('ai:') ? findWord(text, o.target) < 0 : !res.newIssues.some((x) => sameIssue(x, o))
             if (gone) d.issueState[o.id].status = 'fixed'
           }
         })

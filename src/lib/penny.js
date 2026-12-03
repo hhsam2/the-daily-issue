@@ -404,9 +404,23 @@ async function callApi(body, ms = 12000) {
   }
 }
 
+// Find the target as a whole word/phrase: "student" must NOT match inside "students",
+// and "allow" must NOT match inside "allowed". Returns the index or -1.
+export function findWord(text, target, near) {
+  if (!text || !target) return -1
+  const esc = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp('(?<![A-Za-z0-9\'’])' + esc + '(?![A-Za-z0-9])', 'g')
+  let best = -1
+  for (const m of text.matchAll(re)) {
+    if (near == null) return m.index
+    if (best < 0 || Math.abs(m.index - near) < Math.abs(best - near)) best = m.index
+  }
+  return best
+}
+
 const valid = (iss, blocks) => {
   const b = blocks.find((x) => x.id === iss.block)
-  return b && iss.target && b.text.includes(iss.target)
+  return b && iss.target && findWord(b.text, iss.target) >= 0
 }
 
 export async function analyzeColumn(blocks) {
@@ -428,13 +442,13 @@ export async function recheckBlock(block, issue, source) {
       const data = await callApi({ mode: 'recheck', block: { id: block.id, type: block.type, label: block.label, text: block.text }, issue: { type: issue.type, target: issue.target, fix: issue.fix } })
       const newIssues = (data.new_issues || [])
         .map((i) => ({ ...i, block: block.id, blockType: block.type, priority: PRIORITY[i.type] || 3, rule: 'ai:' + i.type + ':' + i.target }))
-        .filter((i) => i.target && block.text.includes(i.target))
+        .filter((i) => i.target && findWord(block.text, i.target) >= 0)
       return { fixed: !!data.fixed, newIssues: sortIssues(newIssues) }
     } catch { /* fall through to local */ }
   }
   const now = localAnalyzeBlock(block)
   const stillThere = issue.rule?.startsWith('ai:')
-    ? block.text.includes(issue.target)
+    ? findWord(block.text, issue.target) >= 0
     : now.some((n) => sameIssue(n, issue))
   return { fixed: !stillThere, newIssues: sortIssues(now.filter((n) => !sameIssue(n, issue))) }
 }
