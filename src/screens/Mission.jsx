@@ -674,8 +674,9 @@ function Publish({ topic, draft, setDraft, blocks, back }) {
       touchStreak(n)
       delete n.drafts[topic.id]
       res = { rankUp: rank > oldRank, rankDown: rank < oldRank, rank, badge }
+      n.lastPublish = { id: n.records.at(-1).id, xp: XP.publish, badge: badge?.name || null, rankUp: res.rankUp, rankDown: res.rankDown, rankName: RANKS[rank].name }
     })
-    setResult(res)
+    go('newspaper')
   }
 
   if (result) {

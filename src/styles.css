@@ -416,3 +416,17 @@ table.t th { font-size: 11.5px; color: var(--muted); font-weight: 800; text-tran
 .kit-levels { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
 .kit-level { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px dashed #BDBDBD; color: #9A9A9A; }
 .kit-level.open { border: 1px solid var(--ink); color: var(--ink); background: var(--paper-2); }
+
+/* My Newspaper: latest column as a centered lead story */
+.paper-lead { max-width: 680px; margin: 0 auto 28px; text-align: left; }
+.paper-lead .tag, .paper-lead h3, .paper-lead .byline { display: block; text-align: center; }
+.paper-lead h3 { font-family: var(--serif); font-size: clamp(26px, 3.4vw, 36px); line-height: 1.12; margin: 6px 0 8px; }
+.paper-lead .byline { font-size: 13px; color: var(--muted); margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
+.paper-lead p { font-family: var(--text-serif); font-size: 18.5px; line-height: 1.75; margin: 0; }
+.paper-lead p::first-letter { font-size: 3.2em; float: left; line-height: .8; padding: 6px 8px 0 0; font-weight: 700; }
+.paper-lead + .paper-cols { border-top: 2px solid var(--rule); padding-top: 22px; }
+.paper-lead.fresh { animation: fadein .6s ease both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.publish-banner { display: flex; align-items: center; gap: 22px; padding: 16px 20px; margin-bottom: 20px; border: 1px solid var(--ink); background: var(--paper); flex-wrap: wrap; }
+.publish-banner .big-stamp { font-size: 22px; padding: 2px 12px; }
+@media (max-width: 860px) { .publish-banner { gap: 12px; } }
