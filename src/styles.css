@@ -445,20 +445,21 @@ table.t th { font-size: 11.5px; color: var(--muted); font-weight: 800; text-tran
 .nb-group table.t th:nth-child(4) { width: 12%; }
 
 /* ---------- Press Kit levels: one color per level ---------- */
-.lv1 { --lv: #2E7D4F; --lv-soft: #E6F2EA; }
-.lv2 { --lv: #2F6DB5; --lv-soft: #E5EEF8; }
-.lv3 { --lv: #7A4FB0; --lv-soft: #EFE8F7; }
+.lv1 { --lv: #A39E94; --lv-ink: #fff; }
+.lv2 { --lv: #5F5B54; --lv-ink: #fff; }
+.lv3 { --lv: #161514; --lv-ink: #fff; }
 .kit-levels { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .kit-level { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; border: 1.5px dashed #C9C9C9; color: #9A9A9A; background: var(--paper); }
 .kit-level b { font-weight: 800; }
-.kit-level.open { border: 1.5px solid var(--lv); background: var(--lv); color: #fff; }
+.kit-level.open { border: 1.5px solid var(--lv); background: var(--lv); color: var(--lv-ink); }
 .kit-sec { border-left: 3px solid var(--lv); background: transparent; padding: 4px 0 2px 14px; margin-bottom: 14px; }
 .kit-sec-head { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
 .kit-sec-head small { font-weight: 500; color: var(--muted); font-size: 12.5px; }
-.lv-badge { background: var(--lv); color: #fff; font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; letter-spacing: .02em; }
+.lv-badge { background: var(--lv); color: var(--lv-ink); font-size: 11.5px; font-weight: 800; padding: 1px 8px; border-radius: 999px; letter-spacing: .02em; }
 .kit-sec .kit-row { margin: 0 0 12px; }
 .kit-sec .wordcard { background: #fff; border-color: #D2D2D2; }
-.kit-sec .wordcard:hover { border-color: var(--lv); background: #fff; color: var(--lv); }
+.kit-sec .wordcard:hover { border-color: var(--ink); background: var(--paper-2); color: var(--ink); }
 .kit-sec .example-sent { border-left: 0; background: transparent; padding: 0; margin: 0 0 10px; }
-.kit-more { border-color: var(--lv); color: var(--lv); background: #fff; }
-.kit-more:hover { background: var(--lv); color: #fff; }
+.kit-more { border-color: var(--ink); color: var(--ink); background: #fff; }
+.kit-more b { background: var(--lv); color: var(--lv-ink); padding: 0 7px; border-radius: 999px; font-size: 12px; }
+.kit-more:hover { background: var(--paper-2); color: var(--ink); }
