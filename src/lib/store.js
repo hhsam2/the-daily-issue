@@ -51,13 +51,45 @@ let state = normalize(readLocal(KEY))
 const listeners = new Set()
 let cloudTimer = null
 
+function cloudDoc() {
+  return { ...state, email: user.email || '', displayName: user.displayName || '', updatedAt: new Date().toISOString() }
+}
+
 function pushCloud() {
   if (!cloudEnabled || !user) return
   clearTimeout(cloudTimer)
   cloudTimer = setTimeout(() => {
-    saveUserDoc(user.uid, { ...state, email: user.email || '', displayName: user.displayName || '', updatedAt: new Date().toISOString() })
-      .catch((e) => console.warn('[daily-issue] cloud save failed', e))
+    saveUserDoc(user.uid, cloudDoc()).catch((e) => console.warn('[daily-issue] cloud save failed', e))
   }, 1200)
+}
+
+// "Save draft" button: write now and report where it went ('account' | 'browser').
+export async function saveNow() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ }
+  if (!cloudEnabled || !user) return 'browser'
+  clearTimeout(cloudTimer)
+  await saveUserDoc(user.uid, cloudDoc())
+  return 'account'
+}
+
+const hasWork = (d) => d && (d.savedAt || d.stance || Object.values(d.blocks || {}).some((t) => t && t.trim()) || Object.values(d.notes || {}).some((t) => t && t.trim()))
+const stamp = (d) => d?.savedAt || d?.started || ''
+
+// Guest drafts saved on this browser are added to the account on sign-in.
+function mergeGuestDrafts(target) {
+  const guest = readLocal(BASE_KEY)
+  if (!guest?.drafts) return 0
+  let n = 0
+  for (const [id, d] of Object.entries(guest.drafts)) {
+    if (!hasWork(d)) continue
+    const mine = target.drafts[id]
+    if (!hasWork(mine) || stamp(d) > stamp(mine)) { target.drafts[id] = d; n++ }
+  }
+  if (n) {
+    guest.drafts = {}
+    try { localStorage.setItem(BASE_KEY, JSON.stringify(guest)) } catch { /* ignore */ }
+  }
+  return n
 }
 
 function save() {
@@ -86,6 +118,8 @@ export async function bindUser(u) {
   }
   const useCloud = cloud && (!local || !local.updatedAt || (cloud.updatedAt || '') >= (local.updatedAt || ''))
   state = normalize(useCloud ? cloud : local)
+  const merged = mergeGuestDrafts(state)
+  if (merged) state.draftNotice = { count: merged, at: new Date().toISOString() }
   state.updatedAt = new Date().toISOString()
   save()
 }

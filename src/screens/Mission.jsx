@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TOPICS, BLOCK_TYPES, RANKS, XP, BLOCK_CONNECTORS, ALL_CONNECTORS, NOTE_FOR } from '../lib/content.js'
-import { useStore, update, useDraft, giveBadge, addWord, touchStreak } from '../lib/store.js'
+import { useStore, update, useDraft, giveBadge, addWord, touchStreak, saveNow } from '../lib/store.js'
 import { analyzeColumn, recheckBlock, applyRecheck, privacyCheck, lookup, defineWord, findWord, pennyFix, localAnalyzeBlock } from '../lib/penny.js'
 import { go } from '../lib/router.js'
 import { speak } from '../lib/speak.js'
@@ -64,6 +64,28 @@ export default function Mission({ topicId }) {
 }
 
 /* ------------------------------------------------------------------ */
+function SaveDraft({ setDraft }) {
+  const [msg, setMsg] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true)
+    setDraft((d) => { d.savedAt = new Date().toISOString() })
+    let where = 'browser'
+    try { where = await saveNow() } catch { where = 'error' }
+    const t = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
+    setMsg(where === 'account' ? `${t} 계정에 저장됐어요`
+      : where === 'error' ? '인터넷 연결을 확인해 주세요. 이 브라우저에는 저장됐어요.'
+      : `${t} 이 브라우저에 저장됐어요 · 로그인하면 계정으로 옮겨져요`)
+    setBusy(false)
+  }
+  return (
+    <span className="save-draft">
+      {msg && <span className="save-msg" role="status">{msg}</span>}
+      <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={16} /> {busy ? 'Saving…' : 'Save draft'}</button>
+    </span>
+  )
+}
+
 function Briefing({ topic, draft, setDraft, lastFix, next }) {
   const [ko, setKo] = useState(false)
   const setNote = (k, v) => setDraft((d) => { d.notes[k] = v })
@@ -110,6 +132,8 @@ function Briefing({ topic, draft, setDraft, lastFix, next }) {
       </div>
       <div className="nav-bottom">
         <button className="btn ghost" onClick={() => go('front')}><Icon name="back" /> Front page</button>
+        <span className="spacer" />
+        <SaveDraft setDraft={setDraft} />
         <button className="btn primary" disabled={!draft.stance} onClick={next}>Start building <Icon name="arrow" /></button>
       </div>
     </>
@@ -338,6 +362,8 @@ function Build({ topic, draft, setDraft, blocks, back, next }) {
 
       <div className="nav-bottom">
         <button className="btn ghost" onClick={back}><Icon name="back" /> Back</button>
+        <span className="spacer" />
+        <SaveDraft setDraft={setDraft} />
         <button className="btn primary" disabled={filled < blocks.length} onClick={() => setModal(true)}>Send to Editor Penny <Icon name="arrow" /></button>
       </div>
       {modal && <SelfCheck blocks={blocks} draft={draft} setDraft={setDraft} close={() => setModal(false)} next={next} />}

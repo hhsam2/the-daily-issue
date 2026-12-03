@@ -10,9 +10,37 @@ import BadgeMedal from '../components/BadgeMedal.jsx'
 const dayIndex = () => Math.floor(Date.now() / 86400000) % TOPICS.length
 const cap = (c) => c[0] + c.slice(1).toLowerCase()
 
+const hasDraft = (d) => Boolean(d && (d.step || d.savedAt || d.stance || Object.values(d.blocks || {}).some((t) => t && t.trim())))
+const STEP_NAME = ['Briefing', 'Build', 'Editor Check', 'Publish']
+
+function SavedDrafts({ s }) {
+  const list = TOPICS.filter((t) => hasDraft(s.drafts[t.id]))
+    .map((t) => ({ t, d: s.drafts[t.id] }))
+    .sort((a, b) => (b.d.savedAt || b.d.started || '').localeCompare(a.d.savedAt || a.d.started || ''))
+  if (!list.length) return null
+  return (
+    <section className="drafts-box">
+      <h3 className="col-head">My saved drafts</h3>
+      {list.map(({ t, d }) => {
+        const words = Object.values(d.blocks || {}).join(' ').trim().split(/\s+/).filter(Boolean).length
+        return (
+          <button key={t.id} className="draft-item" onClick={() => go('mission/' + t.id)}>
+            <span className="kicker">{cap(t.category)} · {STEP_NAME[d.step || 0]}</span>
+            <b>{t.headline}</b>
+            <span className="draft-meta">
+              {[words ? words + ' words' : 'Notes stage', d.savedAt ? 'saved ' + new Date(d.savedAt).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''].filter(Boolean).join(' · ')}
+            </span>
+            <span className="side-cta">Continue →</span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
 export function topicStatus(s, id) {
   if (s.records.some((r) => r.topicId === id)) return 'published'
-  if (s.drafts[id]?.step) return 'draft'
+  if (hasDraft(s.drafts[id])) return 'draft'
   return 'new'
 }
 
@@ -27,6 +55,12 @@ export default function Front() {
 
   return (
     <>
+      {s.draftNotice && (
+        <div className="draft-notice" role="status">
+          <span>이 브라우저에 저장해 둔 초안 {s.draftNotice.count}개를 계정으로 불러왔어요.</span>
+          <button className="linkbtn small" onClick={() => update((n) => { delete n.draftNotice })}>OK</button>
+        </div>
+      )}
       <div className="sections" role="tablist" aria-label="Today's issues">
         <span className="sections-label">Today’s issues</span>
         {CATEGORIES.map((c) => (
@@ -94,6 +128,7 @@ export default function Front() {
 
         {/* ---------- sidebar ---------- */}
         <aside className="side-col">
+          <SavedDrafts s={s} />
           <h3 className="col-head">More of today’s issues</h3>
           {others.map((t) => {
             const st = topicStatus(s, t.id)
