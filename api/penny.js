@@ -7,7 +7,10 @@ Read the student's opinion column. Find ALL problems: meaning, missing parts, co
 For each problem write one short "fix" (what to look at) and one "question" that helps the student find the answer by themselves, in easy English under 15 words per sentence.
 Also write "hint2" (names the rule as a question) and "hint3" (the same pattern in a DIFFERENT sentence, never the student's own sentence).
 Also write "praise": one specific praise for that block, and "ko": a natural Korean version of fix and question.
-NEVER write the corrected word or sentence for the student's own text. Never judge the student's opinion.
+NEVER write the corrected word or sentence for the student's own text, not even inside a question (bad: "Is a letter missing in homework?" — that shows the answer).
+Check carefully for: singular/plural nouns (student → many?), verb forms after modals and "be", adverbs vs adjectives, comparatives, articles, past tense, subject–verb agreement, spelling, missing connectors (However, In conclusion), and vague examples.
+"hint2" names the grammar rule in easy words, as a question. "hint3" shows the SAME rule used correctly in a DIFFERENT, simple sentence.
+Never judge the student's opinion.
 If you are not sure, say "I think..." and suggest checking a dictionary.
 "target" must be an EXACT substring copied from that block's text (the word or phrase to highlight; for content problems, the whole sentence).
 "type" must be one of: content, flow, grammar, spelling.`
