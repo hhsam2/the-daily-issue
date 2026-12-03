@@ -1,8 +1,11 @@
-// Simple localStorage store. Swap for Firebase / Supabase later for real accounts.
+// Store: localStorage cache + (on the real site) Firestore cloud copy per Google account.
 import { useEffect, useState, useCallback } from 'react'
 import { BADGES, DEFAULT_OUTFIT, FREE_ITEMS, normalizeOutfit } from './content.js'
+import { cloudEnabled, loadUserDoc, saveUserDoc } from './firebase.js'
 
-const KEY = 'daily-issue-v1'
+const BASE_KEY = 'daily-issue-v1'
+let KEY = BASE_KEY
+let user = null // { uid, email, displayName } when signed in
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -22,36 +25,77 @@ const fresh = () => ({
   drafts: {},   // topicId -> draft state
   records: [],  // published columns
   fixes: [],    // { date, topicId, block, type, before, after, status, hintLevel }
-  words: [],    // { word, meaning }
+  words: [],    // { word, meaning, ko, topicId }
 })
 
-function load() {
+function normalize(data) {
+  const base = fresh()
+  if (!data) return base
+  const profile = { ...base.profile, ...data.profile }
+  profile.outfit = normalizeOutfit(profile.outfit)
+  profile.owned = [...new Set([...(profile.owned || []), ...FREE_ITEMS])]
+  const { email, displayName, ...rest } = data // eslint-disable-line no-unused-vars
+  return { ...base, ...rest, profile }
+}
+
+function readLocal(key) {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (!raw) return fresh()
-    const data = JSON.parse(raw)
-    const base = fresh()
-    const profile = { ...base.profile, ...data.profile }
-    profile.outfit = normalizeOutfit(profile.outfit)
-    profile.owned = [...new Set([...(profile.owned || []), ...FREE_ITEMS])]
-    // Keep items from old saves that were unlocked by XP
-    return { ...base, ...data, profile }
+    const raw = localStorage.getItem(key)
+    return raw ? JSON.parse(raw) : null
   } catch {
-    return fresh()
+    return null
   }
 }
 
-let state = load()
+let state = normalize(readLocal(KEY))
 const listeners = new Set()
+let cloudTimer = null
+
+function pushCloud() {
+  if (!cloudEnabled || !user) return
+  clearTimeout(cloudTimer)
+  cloudTimer = setTimeout(() => {
+    saveUserDoc(user.uid, { ...state, email: user.email || '', displayName: user.displayName || '', updatedAt: new Date().toISOString() })
+      .catch((e) => console.warn('[daily-issue] cloud save failed', e))
+  }, 1200)
+}
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* storage may be blocked */ }
   listeners.forEach((l) => l(state))
+  pushCloud()
 }
+
+// Called when the Google account changes. Loads that account's notebook.
+export async function bindUser(u) {
+  user = u ? { uid: u.uid, email: u.email, displayName: u.displayName } : null
+  if (!user) {
+    KEY = BASE_KEY
+    state = normalize(readLocal(KEY))
+    listeners.forEach((l) => l(state))
+    return
+  }
+  KEY = BASE_KEY + ':' + user.uid
+  let local = readLocal(KEY)
+  // First login on this device: bring over anything written before login existed
+  if (!local) {
+    const old = readLocal(BASE_KEY)
+    if (old && (old.records?.length || old.fixes?.length || old.profile?.xp)) local = old
+  }
+  let cloud = null
+  try { cloud = await loadUserDoc(user.uid) } catch (e) { console.warn('[daily-issue] cloud load failed', e) }
+  const useCloud = cloud && (!local || !local.updatedAt || (cloud.updatedAt || '') >= (local.updatedAt || ''))
+  state = normalize(useCloud ? cloud : local)
+  state.updatedAt = new Date().toISOString()
+  save()
+}
+
+export function currentUser() { return user }
 
 export function update(fn) {
   const next = structuredClone(state)
   fn(next)
+  next.updatedAt = new Date().toISOString()
   state = next
   save()
 }

@@ -1,14 +1,21 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { useStore } from '../lib/store.js'
+import { cloudEnabled, loadAllRecords } from '../lib/firebase.js'
 
 export default function Teacher() {
   const s = useStore()
   const [open, setOpen] = useState(null)
-  const recs = [...s.records].reverse()
+  const [cloud, setCloud] = useState(null) // all students' records (real site)
+  const [err, setErr] = useState(null)
+  useEffect(() => {
+    if (!cloudEnabled) return
+    loadAllRecords().then(setCloud).catch((e) => setErr(e.message))
+  }, [])
+  const recs = cloudEnabled ? (cloud || []) : [...s.records].reverse()
 
   const csv = () => {
-    const head = ['date', 'reporter', 'topic', 'stance', 'rank', 'notes_found', 'notes_fixed', 'hint_levels', 'kit_words', 'kit_phrases', 'kit_examples', 'words', 'first_draft', 'final']
-    const rows = recs.map((r) => [r.date, r.reporter, r.headline, r.stance, r.rank, r.notesFound, r.notesFixed, r.hintLevels.map((h) => h.hint).join('|'), r.kitUsed.words, r.kitUsed.phrases, r.kitUsed.examples, r.words, r.first, r.final])
+    const head = ['date', 'reporter', 'email', 'topic', 'stance', 'rank', 'notes_found', 'notes_fixed', 'hint_levels', 'kit_words', 'kit_phrases', 'kit_examples', 'words', 'first_draft', 'final']
+    const rows = recs.map((r) => [r.date, r.reporter, r.email || '', r.headline, r.stance, r.rank, r.notesFound, r.notesFixed, r.hintLevels.map((h) => h.hint).join('|'), r.kitUsed.words, r.kitUsed.phrases, r.kitUsed.examples, r.words, r.first, r.final])
     const body = [head, ...rows].map((row) => row.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob(['﻿' + body], { type: 'text/csv' }))
@@ -23,8 +30,9 @@ export default function Teacher() {
         <span className="spacer" />
         {recs.length > 0 && <button className="btn sm" onClick={csv}>Download CSV</button>}
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>Read-only records. Hint levels: 1–3 = hint used · P = Penny fixed it · × = try again next time. <span className="small">(Draft: this shows records saved in this browser. With a database, only the teacher account will see all students.)</span></p>
-      {recs.length === 0 ? <div className="empty">No published columns yet.</div> : (
+      <p className="muted" style={{ marginTop: 0 }}>Read-only records. Hint levels: 1–3 = hint used · P = Penny fixed it · × = try again next time. <span className="small">{cloudEnabled ? `All students · ${recs.length} column${recs.length === 1 ? '' : 's'}` : '(Offline mode: records saved in this browser only.)'}</span></p>
+      {err && <div className="warn">Could not load records: {err}</div>}
+      {cloudEnabled && !cloud && !err ? <div className="empty">Loading records…</div> : recs.length === 0 ? <div className="empty">No published columns yet.</div> : (
         <div style={{ overflowX: 'auto' }}>
           <table className="t">
             <thead>
@@ -35,7 +43,7 @@ export default function Teacher() {
                 <Fragment key={r.id}>
                   <tr>
                     <td>{new Date(r.date).toLocaleDateString()}</td>
-                    <td>@{r.reporter}<div className="small muted">{r.rank}</div></td>
+                    <td>@{r.reporter}<div className="small muted">{r.email || r.rank}</div></td>
                     <td>{r.headline}</td>
                     <td>{r.stance}</td>
                     <td>{r.notesFixed} / {r.notesFound}</td>
