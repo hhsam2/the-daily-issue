@@ -18,6 +18,8 @@ const NAV = [
   ['teacher', 'Teacher View'],
 ]
 
+const GUEST_KEY = 'daily-issue-guest'
+
 const issueNo = () => Math.max(1, Math.floor((Date.now() - Date.UTC(2026, 8, 1)) / 86400000))
 
 export default function App() {
@@ -28,6 +30,8 @@ export default function App() {
   // auth: 'loading' | null (signed out) | Firebase user
   const [user, setUser] = useState(cloudEnabled ? 'loading' : null)
   const [ready, setReady] = useState(!cloudEnabled)
+  const [guest, setGuest] = useState(() => { try { return localStorage.getItem(GUEST_KEY) === '1' } catch { return false } })
+  const setGuestMode = (on) => { try { on ? localStorage.setItem(GUEST_KEY, '1') : localStorage.removeItem(GUEST_KEY) } catch { /* ignore */ } setGuest(on) }
 
   useEffect(() => watchUser(async (u) => {
     setReady(false)
@@ -39,7 +43,7 @@ export default function App() {
   if (cloudEnabled && (user === 'loading' || (user && !ready))) {
     return <div className="wrap sheet"><div className="loading" style={{ paddingTop: 160 }}><h1 className="masthead-only">The Daily Issue</h1><p className="muted">Opening your newsroom…</p></div></div>
   }
-  if (cloudEnabled && !user) return <Login />
+  if (cloudEnabled && !user && !guest) return <Login onGuest={() => setGuestMode(true)} />
 
   const teacher = !cloudEnabled || isTeacher(user)
   const nav = NAV.filter(([k]) => k !== 'teacher' || teacher)
@@ -53,7 +57,8 @@ export default function App() {
           <span className="me">
             {p.name && <span><b>@{p.name}</b> · {RANKS[p.rank].name}</span>}
             <span className="xp-chip">{p.xp} XP</span>
-            {cloudEnabled && user && <button className="linkbtn small" onClick={() => signOutUser()} title={user.email}>Sign out</button>}
+            {cloudEnabled && user && <button className="linkbtn small" onClick={() => { setGuestMode(false); signOutUser() }} title={user.email}>Sign out</button>}
+            {cloudEnabled && !user && guest && <GuestChip onLogin={() => setGuestMode(false)} />}
           </span>
         </div>
         <header className="masthead">
@@ -108,7 +113,23 @@ function Welcome() {
   )
 }
 
-function Login() {
+function GuestChip({ onLogin }) {
+  const [busy, setBusy] = useState(false)
+  const login = async () => {
+    setBusy(true)
+    try { await signInGoogle() } catch { /* popup closed */ }
+    setBusy(false)
+  }
+  return (
+    <>
+      <span className="guest-tag" title="기록이 이 브라우저에만 저장돼요">Guest</span>
+      <button className="linkbtn small" onClick={login} disabled={busy}>{busy ? 'Opening Google…' : 'Sign in to save'}</button>
+      <button className="linkbtn small" onClick={onLogin}>Exit</button>
+    </>
+  )
+}
+
+function Login({ onGuest }) {
   const [err, setErr] = useState(null)
   const [busy, setBusy] = useState(false)
   const go = async () => {
@@ -132,7 +153,10 @@ function Login() {
           {busy ? 'Opening Google…' : 'Sign in with Google'}
         </button>
         {err && <div className="warn">{err}</div>}
-        <p className="small muted" style={{ marginTop: 18 }}>개인정보 보호: 구글 계정은 로그인에만 쓰여요. 기사에는 직접 정한 별명만 표시돼요.</p>
+        <div className="guest-or"><span>or</span></div>
+        <button className="btn" onClick={onGuest}>Continue without signing in</button>
+        <p className="small muted" style={{ marginTop: 8 }}>로그인 없이 둘러볼 수 있어요. 대신 기록은 이 브라우저에만 저장되고, 다른 기기에서는 이어서 할 수 없어요. 나중에 로그인하면 지금까지 기록을 계정으로 옮겨 줘요.</p>
+        <p className="small muted" style={{ marginTop: 14 }}>개인정보 보호: 구글 계정은 로그인에만 쓰여요. 기사에는 직접 정한 별명만 표시돼요.</p>
       </div>
     </div>
   )

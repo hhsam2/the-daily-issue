@@ -77,13 +77,13 @@ export async function bindUser(u) {
   }
   KEY = BASE_KEY + ':' + user.uid
   let local = readLocal(KEY)
-  // First login on this device: bring over anything written before login existed
-  if (!local) {
-    const old = readLocal(BASE_KEY)
-    if (old && (old.records?.length || old.fixes?.length || old.profile?.xp)) local = old
-  }
   let cloud = null
   try { cloud = await loadUserDoc(user.uid) } catch (e) { console.warn('[daily-issue] cloud load failed', e) }
+  // First login for this account: bring over what was written as a guest on this device
+  if (!local && !cloud) {
+    const old = readLocal(BASE_KEY)
+    if (old && (old.records?.length || old.fixes?.length || old.words?.length || old.profile?.xp)) local = old
+  }
   const useCloud = cloud && (!local || !local.updatedAt || (cloud.updatedAt || '') >= (local.updatedAt || ''))
   state = normalize(useCloud ? cloud : local)
   state.updatedAt = new Date().toISOString()
