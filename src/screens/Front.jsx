@@ -92,7 +92,7 @@ export default function Front() {
                   </button>
                 )}
               </div>
-              <div className="meta">3 min read · 5-sentence opinion column · Editor Penny checks it with you</div>
+              <div className="meta">3 min read · {RANKS[s.profile.rank].blocks.length}-block opinion column · Editor Penny checks it with you</div>
             </div>
             <figure className="news-photo">
               <Scene topicId={lead.id} outfit={p.outfit} />
@@ -198,8 +198,10 @@ function PressPass() {
         </div>
       </div>
       <div className="pp-bar">
-        <div className="bar"><i style={{ width: `${(published / TOPICS.length) * 100}%` }} /></div>
-        <span>{nextRank ? `Next rank: ${nextRank.name}` : 'Top rank reached'}</span>
+        <div className="pp-steps" aria-label={`Rank ${p.rank + 1} of ${RANKS.length}`}>
+          {RANKS.map((r, i) => <i key={r.name} className={i <= p.rank ? 'on' : ''} title={r.name} />)}
+        </div>
+        <span>{nextRank ? `Next: ${nextRank.name} · 힌트 1만 보고 대부분 고치면 승급!` : 'Top rank reached · 최고 등급이에요'}</span>
       </div>
       <div className="row" style={{ padding: '0 18px 18px', gap: 8 }}>
         <button className="btn sm" onClick={() => go('dress')}>Dress up</button>

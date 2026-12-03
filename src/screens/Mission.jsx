@@ -6,6 +6,7 @@ import { go } from '../lib/router.js'
 import { speak } from '../lib/speak.js'
 import Icon from '../components/Icon.jsx'
 import ConfirmSlip from '../components/ConfirmSlip.jsx'
+import Penny from '../components/Penny.jsx'
 import Reporter from '../components/Reporter.jsx'
 import Scene from '../components/Scenes.jsx'
 
@@ -455,7 +456,7 @@ function EditorCheck({ draft, setDraft, blocks, back, next }) {
   if (loading) {
     return (
       <div className="loading">
-        <Reporter size={120} />
+        <Penny size={150} bust={false} reading />
         <p style={{ fontWeight: 700, marginBottom: 0 }}>Editor Penny is reading your column…</p>
         <div className="pencil-line"><i /></div>
       </div>
@@ -500,14 +501,14 @@ function EditorCheck({ draft, setDraft, blocks, back, next }) {
             <HintCard key={sel.id} issue={sel} block={blocks.find((b) => b.id === sel.block)} draft={draft} setDraft={setDraft} close={() => setSelId(null)} onNext={() => setSelId(null)} />
           ) : (
             <div className="hintcard" style={{ position: 'static' }}>
-              <div className="penny"><div className="face">P</div><div><b>Editor Penny</b><div className="small muted">Your writing coach</div></div></div>
+              <div className="penny"><div className="face"><Penny size={46} /></div><div><b>Editor Penny</b><div className="small muted">Your writing coach</div></div></div>
               {issues.length === 0 ? (
                 <p>Wow — I couldn’t find anything to fix. Your column is ready to publish! 🎉</p>
               ) : open.length === 0 ? (
                 <p>Every note is done. Your column is ready to publish! 🎉</p>
               ) : (
                 <>
-                  <p>I left <b>{open.length}</b> notes on your column. Start with the one marked <span className="start-here" style={{ verticalAlign: 'baseline' }}>START HERE</span>, or pick any note you like.</p>
+                  <p>I left <b>{open.length}</b> {open.length === 1 ? "note" : "notes"} on your column. Start with the one marked <span className="start-here" style={{ verticalAlign: 'baseline' }}>START HERE</span>, or pick any note you like.</p>
                   <button className="btn sm dark" onClick={() => setSelId(firstOpen)}>Open first note</button>
                 </>
               )}
@@ -678,6 +679,7 @@ function HintCard({ issue, block, draft, setDraft, close, onNext }) {
   return (
     <div className="hintcard">
       <div className="row" style={{ marginBottom: 6 }}>
+        <span className="penny-mini" title="Editor Penny"><Penny size={30} /></span>
         <span className="type" style={{ color: style.color }}>{style.label} · {block.label}</span>
         <span className="spacer" />
         <button className="btn sm ghost" onClick={close} aria-label="Close">✕</button>

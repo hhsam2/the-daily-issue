@@ -278,7 +278,8 @@ mark.hl.skip sup { background: #999; }
 .hintcard .q { font-weight: 700; }
 .hintcard .more { background: var(--tint); border-radius: var(--radius); padding: 10px 12px; font-size: 14px; margin-top: 8px; }
 .penny { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
-.penny .face { width: 38px; height: 38px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-family: var(--serif); font-weight: 700; }
+.penny .face { width: 52px; height: 52px; border-radius: 50%; background: #F1E7D6; display: grid; place-items: center; overflow: hidden; flex: none; }
+.penny .face svg { margin-top: 4px; }
 .fixbox { margin-top: 10px; }
 .toast { background: var(--ink); color: #fff; border-radius: var(--radius); padding: 9px 12px; font-size: 13.5px; margin-top: 10px; }
 .toast.ok { background: var(--ok); }
@@ -360,7 +361,7 @@ table.t th { font-size: 11.5px; color: var(--muted); font-weight: 800; text-tran
   .wrap { padding: 0 16px; }
   .masthead { grid-template-columns: 1fr; gap: 4px; }
   .mast-side { display: none; }
-  .mainnav { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; }
+  .mainnav { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   .mainnav button { flex: none; padding: 10px 12px; }
   .mainnav button.on::after { left: 12px; right: 12px; }
   .front-grid, .lead-grid, .newsroom-grid, .two, .build, .check, .dress { grid-template-columns: 1fr; }
@@ -537,3 +538,12 @@ mark.hl.by-penny sup { background: #8A8A8A; }
 .reset-all { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
 .reset-all .linkbtn { display: inline-flex; align-items: center; gap: 6px; color: #8c8c8c; text-decoration: none; }
 .reset-all .linkbtn:hover { color: var(--accent); }
+
+.pp-steps { display: flex; gap: 4px; margin-bottom: 7px; }
+.pp-steps i { width: 22px; height: 6px; border-radius: 3px; background: var(--hair); }
+.pp-steps i.on { background: var(--accent); }
+.pp-bar span { word-break: keep-all; }
+
+.penny-mini { width: 34px; height: 34px; border-radius: 50%; background: #F1E7D6; overflow: hidden; display: grid; place-items: center; flex: none; margin-right: 8px; }
+.penny-mini svg { margin-top: 3px; }
+@media (max-width: 860px) { .mainnav { padding-right: 36px; } }
