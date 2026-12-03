@@ -37,28 +37,38 @@ const SCHEMAS = {
   },
 }
 
-async function gemini(prompt, schema) {
-  const key = process.env.GEMINI_API_KEY
-  if (!key) throw Object.assign(new Error('GEMINI_API_KEY is not set'), { status: 503 })
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash'
-  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+// Try the configured model first, then fall back to newer ones if Google retired it.
+const MODELS = [process.env.GEMINI_MODEL, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'].filter(Boolean)
+
+async function callModel(model, key, prompt, schema) {
+  const generationConfig = { temperature: 0.2, responseMimeType: 'application/json', responseSchema: schema }
+  if (model.startsWith('gemini-2.5')) generationConfig.thinkingConfig = { thinkingBudget: 0 }
+  return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: COACH }] },
       contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature: 0.2,
-        responseMimeType: 'application/json',
-        responseSchema: schema,
-        thinkingConfig: { thinkingBudget: 0 },
-      },
+      generationConfig,
     }),
   })
-  if (!r.ok) throw Object.assign(new Error('Gemini error ' + r.status + ': ' + (await r.text()).slice(0, 300)), { status: 502 })
-  const data = await r.json()
-  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '{}'
-  return JSON.parse(text)
+}
+
+async function gemini(prompt, schema) {
+  const key = process.env.GEMINI_API_KEY
+  if (!key) throw Object.assign(new Error('GEMINI_API_KEY is not set'), { status: 503 })
+  let last = ''
+  for (const model of [...new Set(MODELS)]) {
+    const r = await callModel(model, key, prompt, schema)
+    if (r.ok) {
+      const data = await r.json()
+      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).filter(Boolean).join('') || '{}'
+      return JSON.parse(text)
+    }
+    last = `Gemini error ${r.status} (${model}): ` + (await r.text()).slice(0, 300)
+    if (r.status !== 404 && r.status !== 400) break // only switch models when the model is missing or rejects the request
+  }
+  throw Object.assign(new Error(last), { status: 502 })
 }
 
 export default async function handler(req, res) {
