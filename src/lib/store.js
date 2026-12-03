@@ -87,10 +87,11 @@ export function giveBadge(s, id) {
   return null
 }
 
-export function addWord(s, word, meaning, ko = '') {
-  const i = s.words.findIndex((w) => w.word.toLowerCase() === word.toLowerCase())
+export function addWord(s, word, meaning, ko = '', topicId = null) {
+  const same = (w) => w.word.toLowerCase() === word.toLowerCase() && (w.topicId || null) === topicId
+  const i = s.words.findIndex(same)
   if (i >= 0) s.words[i] = { ...s.words[i], meaning: meaning || s.words[i].meaning, ko: ko || s.words[i].ko }
-  else s.words.push({ word, meaning, ko, date: new Date().toISOString() })
+  else s.words.push({ word, meaning, ko, topicId, date: new Date().toISOString() })
 }
 
 export function useDraft(topicId) {

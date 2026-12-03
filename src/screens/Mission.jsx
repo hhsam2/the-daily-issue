@@ -121,7 +121,7 @@ function WordArticle({ topic, showKo }) {
   const s = useStore()
   const [pick, setPick] = useState(null) // { word, meaning, ko, loading, custom }
   const paras = topic.article.paragraphs
-  const saved = (w) => s.words.some((x) => x.word.toLowerCase() === w.toLowerCase())
+  const saved = (w) => s.words.some((x) => x.word.toLowerCase() === w.toLowerCase() && (x.topicId || topic.id) === topic.id)
 
   const choose = async (raw, i, tokens) => {
     const next = tokens[i + 2]
@@ -134,7 +134,7 @@ function WordArticle({ topic, showKo }) {
     setPick((p) => (p && p.word === raw ? (d ? { ...d, word: raw } : { word: raw, custom: true, meaning: '', ko: '' }) : p))
   }
 
-  const save = () => update((n) => addWord(n, pick.word, pick.meaning, pick.ko))
+  const save = () => update((n) => addWord(n, pick.word, pick.meaning, pick.ko, topic.id))
 
   return (
     <>
